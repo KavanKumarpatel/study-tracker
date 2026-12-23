@@ -1,40 +1,289 @@
-import React,{useEffect,useState} from 'react'
-import {LayoutDashboard,Timer,ListTodo,BarChart3,Settings,BookOpen,Flame,Clock3,Target,Plus,Play,Pause,RotateCcw,Check,Trash2,CalendarDays,Sun,Moon,ChevronRight,Zap,X} from 'lucide-react'
-const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
-const keyToday=()=>dateKey(new Date())
-const seed={tasks:[{id:1,title:'Revise data structures',subject:'Computer Science',minutes:60,status:'In Progress',date:keyToday()},{id:2,title:'Practice quantitative aptitude',subject:'Aptitude',minutes:45,status:'Pending',date:keyToday()},{id:3,title:'Read Indian Constitution notes',subject:'General Studies',minutes:30,status:'Completed',date:keyToday()}],sessions:[],goal:4,examDate:'2027-03-15',subjects:['Computer Science','Aptitude','General Studies','English']}
-function load(){try{return {...seed,...JSON.parse(localStorage.getItem('studyflow-data')||'{}')}}catch{return seed}}
-function streak(sessions){const days=new Set(sessions.map(s=>s.date));let d=new Date(),n=0;if(!days.has(keyToday()))d.setDate(d.getDate()-1);while(days.has(dateKey(d))){n++;d.setDate(d.getDate()-1)}return n}
-const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
-function Stat({icon:Icon,label,value,sub,color}){return <div className="stat-card"><div className={'stat-icon '+color}><Icon size={19}/></div><div className="stat-label">{label}</div><strong>{value}</strong><small>{sub}</small></div>}
-function TaskList({tasks,setStatus,removeTask}){if(!tasks.length)return <div className="empty"><ListTodo size={25}/><b>Nothing here yet</b><span>Add a task to get your study plan moving.</span></div>;return <div className="task-list">{tasks.map(t=><div className="task-row" key={t.id}><button className={t.status==='Completed'?'check checked':'check'} onClick={()=>setStatus(t.id,t.status==='Completed'?'Pending':'Completed')}>{t.status==='Completed'&&<Check size={14}/>}</button><div className="task-info"><b className={t.status==='Completed'?'is-done':''}>{t.title}</b><small>{t.subject} · <Clock3 size={12}/> {t.minutes} min</small></div><select className={'status-select '+t.status.toLowerCase().replace(' ','-')} value={t.status} onChange={e=>setStatus(t.id,e.target.value)}><option>Pending</option><option>In Progress</option><option>Completed</option></select><button className="delete-btn" onClick={()=>removeTask(t.id)} title="Delete"><Trash2 size={16}/></button></div>)}</div>}
-export default function App(){
- const [data,setData]=useState(load),[page,setPage]=useState('Overview'),[dark,setDark]=useState(true),[seconds,setSeconds]=useState(1500),[running,setRunning]=useState(false),[mode,setMode]=useState('Focus'),[subject,setSubject]=useState('Computer Science'),[showTask,setShowTask]=useState(false),[title,setTitle]=useState(''),[taskSubject,setTaskSubject]=useState('Computer Science'),[minutes,setMinutes]=useState('30'),[filter,setFilter]=useState('All'),[notice,setNotice]=useState('')
- const [goal,setGoal]=useState(data.goal||4),[examDate,setExamDate]=useState(data.examDate||seed.examDate)
- useEffect(()=>localStorage.setItem('studyflow-data',JSON.stringify({...data,goal,examDate})),[data,goal,examDate])
- useEffect(()=>{if(!running)return;const id=setInterval(()=>setSeconds(s=>{if(s<=1){setRunning(false);setNotice('Focus interval complete. Take a short break!');return 0}return s-1}),1000);return()=>clearInterval(id)},[running])
- const today=data.sessions.filter(s=>s.date===keyToday()),todayM=today.reduce((a,s)=>a+s.minutes,0),total=data.sessions.reduce((a,s)=>a+s.minutes,0),done=data.tasks.filter(t=>t.status==='Completed').length,pending=data.tasks.filter(t=>t.status!=='Completed').length
- const daysLeft=Math.max(0,Math.ceil((new Date(examDate+'T00:00:00')-new Date(keyToday()+'T00:00:00'))/86400000))
- const week=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const k=dateKey(d);return {label:new Intl.DateTimeFormat('en',{weekday:'short'}).format(d),value:data.sessions.filter(s=>s.date===k).reduce((a,s)=>a+s.minutes,0)}}),max=Math.max(60,...week.map(x=>x.value))
- const subjectStats=data.subjects.map(name=>({name,minutes:data.sessions.filter(s=>s.subject===name).reduce((a,s)=>a+s.minutes,0)}))
- const setStatus=(id,status)=>setData(d=>({...d,tasks:d.tasks.map(t=>t.id===id?{...t,status}:t)})),removeTask=id=>setData(d=>({...d,tasks:d.tasks.filter(t=>t.id!==id)}))
- const addTask=()=>{if(!title.trim())return;setData(d=>({...d,tasks:[{id:Date.now(),title:title.trim(),subject:taskSubject,minutes:Number(minutes)||30,status:'Pending',date:keyToday()},...d.tasks]}));setTitle('');setShowTask(false)}
- const changeMode=m=>{setMode(m);setRunning(false);setSeconds((m==='Focus'?25:m==='Short break'?5:15)*60)}
- const saveSession=()=>{const m=mode==='Focus'?25:mode==='Short break'?5:15;setData(d=>({...d,sessions:[...d.sessions,{id:Date.now(),date:keyToday(),minutes:m,subject,mode}]}));setSeconds(m*60);setRunning(false);setNotice('Your focus session has been saved.')}
- const nav=[['Overview',LayoutDashboard],['Focus timer',Timer],['My tasks',ListTodo],['Analytics',BarChart3],['Settings',Settings]]
- const chart=<div className="bar-chart">{week.map((d,i)=><div className="bar-col" key={d.label}><div className="bar-track"><div className={i===6?'bar today':'bar'} style={{height:Math.max(3,d.value/max*100)+'%'}} title={d.value+' minutes'}/></div><small>{d.label}</small></div>)}</div>
- return <div className={'app '+(dark?'dark':'light')}><aside className="sidebar"><div className="brand"><div className="brand-mark"><BookOpen size={21}/></div><div><b>StudyFlow</b><small>PERSONAL WORKSPACE</small></div></div><div className="nav-label">WORKSPACE</div><nav>{nav.map(([name,Icon])=><button key={name} className={'nav-item '+(page===name?'active':'')} onClick={()=>setPage(name)}><Icon size={18}/><span>{name}</span>{name==='My tasks'&&<em>{pending}</em>}</button>)}</nav><div className="sidebar-bottom"><div className="mini-goal"><div className="goal-icon"><Target size={17}/></div><b>Daily goal</b><p>{(todayM/60).toFixed(1)}h <span>/ {goal}h</span></p><div className="progress"><i style={{width:Math.min(100,todayM/(goal*60)*100)+'%'}}/></div><small>{Math.round(todayM/(goal*60)*100)}% completed</small></div><div className="profile"><div className="avatar">K</div><div><b>My study space</b><small>Keep showing up.</small></div><button onClick={()=>setDark(v=>!v)}>{dark?<Sun size={17}/>:<Moon size={17}/>}</button></div></div></aside>
- <main className="main"><header className="topbar"><div><div className="crumb">Workspace <span>/</span> {page}</div><h1>{page==='Overview'?'Your learning dashboard':page}</h1></div><div className="top-actions"><div className="date-pill"><CalendarDays size={16}/>{new Intl.DateTimeFormat('en',{month:'long',day:'numeric',year:'numeric'}).format(new Date())}</div><button className="icon-btn theme-mobile" onClick={()=>setDark(v=>!v)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button><div className="avatar">K</div></div></header>
- {notice&&<div className="notice"><Check size={16}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
- {page==='Overview'&&<><section className="welcome"><div><div className="eyebrow"><span className="live-dot"/> YOUR CONSISTENCY COUNTS</div><h2>Small steps. <span>Big progress.</span></h2><p>A fresh opportunity to get closer to your goals.</p></div><button className="primary" onClick={()=>{setPage('Focus timer');setRunning(true)}}><Zap size={17}/> Start focusing</button><div className="welcome-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="art-book"><BookOpen size={54}/></div><span className="spark s1">✦</span><span className="spark s2">✧</span></div></section>
- <section className="stats"><Stat icon={Clock3} label="STUDY TIME TODAY" value={todayM>=60?(todayM/60).toFixed(1)+'h':todayM+'m'} sub="Across all sessions" color="blue"/><Stat icon={Check} label="TASKS COMPLETED" value={done} sub={pending+' tasks remaining'} color="green"/><Stat icon={Flame} label="CURRENT STREAK" value={streak(data.sessions)} sub="Keep the momentum" color="orange"/><Stat icon={Target} label="TOTAL STUDY TIME" value={total>=60?(total/60).toFixed(1)+'h':total+'m'} sub="All recorded sessions" color="purple"/></section>
- <div className="content-grid"><section className="panel chart-panel"><div className="panel-head"><div><h3>Study activity</h3><p>Your focus time over the last 7 days</p></div><span className="tag">LAST 7 DAYS</span></div><div className="chart-total"><b>{(week.reduce((a,x)=>a+x.value,0)/60).toFixed(1)}h</b><span> total this week</span></div>{chart}</section><section className="panel exam-panel"><div className="panel-head"><div><h3>Exam countdown</h3><p>Your next milestone</p></div><div className="exam-icon"><Target size={19}/></div></div><div className="countdown"><b>{daysLeft}</b><span>days to go</span></div><div className="exam-line"/><div className="exam-footer"><div><small>EXAM DATE</small><b>{new Date(examDate+'T00:00:00').toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'})}</b></div><button className="text-btn" onClick={()=>setPage('Settings')}>Edit date <ChevronRight size={15}/></button></div></section></div>
- <section className="panel tasks-panel"><div className="panel-head"><div><h3>Today's tasks</h3><p>Keep your priorities in sight</p></div><button className="outline-btn" onClick={()=>setPage('My tasks')}>View all <ChevronRight size={15}/></button></div><TaskList tasks={data.tasks.filter(t=>t.date===keyToday()).slice(0,4)} setStatus={setStatus} removeTask={removeTask}/><button className="add-inline" onClick={()=>setShowTask(true)}><Plus size={16}/> Add a new task</button></section></>}
- {page==='Focus timer'&&<section className="timer-layout"><div className="panel timer-panel"><div className="panel-head"><div><h3>Focus session</h3><p>One thing at a time. You've got this.</p></div><span className="tag">POMODORO</span></div><div className="timer-tabs">{['Focus','Short break','Long break'].map(m=><button key={m} className={mode===m?'selected':''} onClick={()=>changeMode(m)}>{m}</button>)}</div><div className="timer-ring"><div className="ring-inner"><small>{mode.toUpperCase()} TIME</small><strong>{fmt(seconds)}</strong><span>{running?'Stay in the zone':'Ready when you are'}</span></div></div><div className="timer-controls"><button className="primary large" onClick={()=>seconds===0?saveSession():setRunning(v=>!v)}>{running?<Pause size={18}/>:<Play size={18}/>} {running?'Pause':seconds===0?'Save session':'Start timer'}</button><button className="icon-btn" onClick={()=>{setRunning(false);setSeconds((mode==='Focus'?25:mode==='Short break'?5:15)*60)}}><RotateCcw size={18}/></button></div><div className="timer-subject"><label>STUDYING</label><select value={subject} onChange={e=>setSubject(e.target.value)}>{data.subjects.map(s=><option key={s}>{s}</option>)}</select></div></div><div className="timer-side"><div className="panel"><h3>Session guide</h3>{[['blue-dot','25 min focus','Work without distractions'],['green-dot','5 min short break','Rest and recharge'],['purple-dot','15 min long break','After four focus sessions']].map(x=><div className="guide-row" key={x[1]}><span className={'guide-dot '+x[0]}/><div><b>{x[1]}</b><small>{x[2]}</small></div></div>)}</div><div className="panel session-summary"><h3>Today's focus</h3><b>{today.length}</b><span>sessions completed</span><div className="progress"><i style={{width:Math.min(100,todayM/(goal*60)*100)+'%'}}/></div><small>{todayM} of {goal*60} minutes</small></div></div></section>}
- {page==='My tasks'&&<section className="panel tasks-panel full-panel"><div className="panel-head"><div><h3>Task manager</h3><p>Plan your work and track every win.</p></div><button className="primary" onClick={()=>setShowTask(true)}><Plus size={17}/> New task</button></div><div className="filters">{['All','Pending','In Progress','Completed'].map(f=><button className={'filter '+(filter===f?'active-filter':'')} onClick={()=>setFilter(f)} key={f}>{f} <span>{f==='All'?data.tasks.length:data.tasks.filter(t=>t.status===f).length}</span></button>)}</div><TaskList tasks={data.tasks.filter(t=>filter==='All'||t.status===filter)} setStatus={setStatus} removeTask={removeTask}/></section>}
- {page==='Analytics'&&<><section className="stats"><Stat icon={Clock3} label="TOTAL FOCUS TIME" value={(total/60).toFixed(1)+'h'} sub="Recorded study sessions" color="blue"/><Stat icon={Check} label="TASKS COMPLETED" value={done} sub="Across all subjects" color="green"/><Stat icon={Flame} label="STUDY STREAK" value={streak(data.sessions)} sub="Consecutive active days" color="orange"/><Stat icon={Target} label="DAILY GOAL" value={goal+'h'} sub="Your target study time" color="purple"/></section><div className="content-grid"><section className="panel chart-panel"><div className="panel-head"><div><h3>Weekly study report</h3><p>Minutes studied each day</p></div></div><div className="chart-total"><b>{(week.reduce((a,x)=>a+x.value,0)/60).toFixed(1)}h</b><span> total this week</span></div>{chart}</section><section className="panel"><div className="panel-head"><div><h3>Time by subject</h3><p>Where your time goes</p></div></div><div className="subject-list">{subjectStats.map(s=><div className="subject-row" key={s.name}><div><span>{s.name}</span><b>{(s.minutes/60).toFixed(1)}h</b></div><div className="progress"><i style={{width:(total?s.minutes/total*100:0)+'%'}}/></div></div>)}</div></section></div></>}
- {page==='Settings'&&<section className="panel settings-panel"><div className="panel-head"><div><h3>Study preferences</h3><p>Make StudyFlow work for your goals.</p></div></div><div className="setting-row"><div><b>Daily study goal</b><small>How many hours do you aim to study each day?</small></div><select value={goal} onChange={e=>setGoal(Number(e.target.value))}>{[1,2,3,4,5,6,7,8,10,12].map(n=><option value={n} key={n}>{n} hours</option>)}</select></div><div className="setting-row"><div><b>Exam date</b><small>Set the date of your next important exam.</small></div><input type="date" value={examDate} onChange={e=>setExamDate(e.target.value)}/></div><div className="setting-row"><div><b>Appearance</b><small>Choose your preferred dashboard theme.</small></div><button className="outline-btn" onClick={()=>setDark(v=>!v)}>{dark?'Dark mode':'Light mode'}</button></div><div className="setting-row"><div><b>Study data</b><small>Your data is saved in this browser's local storage.</small></div><button className="outline-btn danger" onClick={()=>{if(confirm('Clear all study data? This cannot be undone.')){setData({...seed,tasks:[],sessions:[]});setNotice('Study data cleared.')}}}>Clear data</button></div><p className="privacy-note"><Check size={15}/> Your data stays on this device. No account or server required.</p></section>}
- <footer>Made for consistent progress <span>·</span> StudyFlow</footer></main>
- {showTask&&<div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&setShowTask(false)}><div className="modal"><div className="modal-head"><div><h3>Create a task</h3><p>Break your goals into small actions.</p></div><button className="icon-btn" onClick={()=>setShowTask(false)}><X size={18}/></button></div><label>Task name</label><input autoFocus placeholder="e.g. Revise chapter 3" value={title} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addTask()}/><label>Subject</label><select value={taskSubject} onChange={e=>setTaskSubject(e.target.value)}>{data.subjects.map(s=><option key={s}>{s}</option>)}</select><label>Estimated time (minutes)</label><input type="number" min="5" step="5" value={minutes} onChange={e=>setMinutes(e.target.value)}/><div className="modal-actions"><button className="outline-btn" onClick={()=>setShowTask(false)}>Cancel</button><button className="primary" onClick={addTask}><Plus size={16}/> Create task</button></div></div></div>}
- </div>
+import React, { useEffect, useMemo, useState } from 'react'
+import {
+  LayoutDashboard, Inbox, CalendarDays, CalendarClock, FolderKanban, Plus, Search,
+  Timer, BarChart3, Settings, BookOpen, Flame, Clock3, Target, Play, Pause,
+  RotateCcw, Check, Trash2, Sun, Moon, ChevronRight, ChevronDown, ChevronUp,
+  MoreHorizontal, X, Pencil, Flag, Circle, ListTodo, Zap, ArrowUpRight,
+  CircleHelp, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, CheckCircle2,
+  FolderPlus, AlarmClock, CalendarCheck, Sparkles, GripVertical
+} from 'lucide-react'
+
+const STORE_KEY = 'studyflow-data'
+const dateKey = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+const todayKey = () => dateKey(new Date())
+const addDays = (date, count) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + count); return dateKey(d) }
+const prettyDate = (date) => date ? new Date(date + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'No due date'
+const DEFAULT_PROJECTS = [
+  { id: 'inbox', name: 'Inbox', color: '#8192a8', description: 'Unsorted tasks and quick notes', isDefault: true },
+  { id: 'exam-prep', name: 'CCE & Police Preparation', color: '#8b83f6', description: 'Build consistency for your competitive exams' },
+  { id: 'computer', name: 'Computer Engineering', color: '#4f9be8', description: 'Technical learning and development' },
+  { id: 'personal', name: 'Personal Growth', color: '#e2a45e', description: 'Habits, reading and personal goals' }
+]
+const SEED = {
+  projects: DEFAULT_PROJECTS,
+  subjects: ['Computer Science', 'Aptitude', 'General Studies', 'English'],
+  goal: 4,
+  examDate: '2027-03-15',
+  sessions: [],
+  tasks: [
+    { id: 1, title: 'Revise data structures', subject: 'Computer Science', minutes: 60, status: 'In Progress', date: todayKey(), projectId: 'computer', priority: 'high', details: 'Review arrays, linked lists, stacks and queues.', subtasks: [] },
+    { id: 2, title: 'Practice quantitative aptitude', subject: 'Aptitude', minutes: 45, status: 'Pending', date: todayKey(), projectId: 'exam-prep', priority: 'medium', details: '', subtasks: [] },
+    { id: 3, title: 'Read Indian Constitution notes', subject: 'General Studies', minutes: 30, status: 'Completed', date: todayKey(), projectId: 'exam-prep', priority: 'low', details: '', subtasks: [] }
+  ]
+}
+function readStore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}')
+    const projects = Array.isArray(saved.projects) && saved.projects.length ? saved.projects : DEFAULT_PROJECTS
+    const tasks = (Array.isArray(saved.tasks) ? saved.tasks : SEED.tasks).map(t => ({
+      ...t,
+      projectId: t.projectId || (String(t.subject || '').toLowerCase().includes('computer') ? 'computer' : t.subject ? 'exam-prep' : 'inbox'),
+      dueDate: t.dueDate !== undefined ? t.dueDate : (t.date || ''),
+      priority: t.priority || 'medium',
+      details: t.details || '',
+      subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
+      status: t.status || 'Pending'
+    }))
+    return { ...SEED, ...saved, projects, tasks, sessions: Array.isArray(saved.sessions) ? saved.sessions : [] }
+  } catch {
+    return { ...SEED, projects: DEFAULT_PROJECTS, tasks: SEED.tasks, sessions: [] }
+  }
+}
+const fmtTime = (seconds) => String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
+const durationLabel = (mins) => mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + 'h' : mins + 'm'
+const priorityRank = { urgent: 0, high: 1, medium: 2, low: 3 }
+const priorities = ['urgent', 'high', 'medium', 'low']
+const statuses = ['Pending', 'In Progress', 'Completed']
+
+function IconButton({ children, title, onClick, className = '' }) {
+  return <button type="button" className={'icon-button ' + className} title={title} aria-label={title} onClick={onClick}>{children}</button>
+}
+function ProgressBar({ value, className = '' }) {
+  return <div className={'progress-track ' + className}><i style={{ width: Math.max(0, Math.min(100, value)) + '%' }} /></div>
+}
+function StatCard({ icon: Icon, label, value, detail, tone }) {
+  return <div className="stat-card"><div className={'stat-icon ' + tone}><Icon size={18} /></div><span className="stat-label">{label}</span><strong>{value}</strong><small>{detail}</small></div>
+}
+function EmptyState({ icon: Icon = ListTodo, title, detail, action, onAction }) {
+  return <div className="empty-state"><div className="empty-icon"><Icon size={23} /></div><b>{title}</b><p>{detail}</p>{action && <button className="button button-primary" onClick={onAction}><Plus size={16} />{action}</button>}</div>
+}
+function TaskItem({ task, project, tracked, onStatus, onDelete, onEdit, onFocus, onToggleSubtask, onAddSubtask }) {
+  const [expanded, setExpanded] = useState(false)
+  const [subtaskText, setSubtaskText] = useState('')
+  const doneSubs = (task.subtasks || []).filter(s => s.done).length
+  const due = task.dueDate
+  const overdue = due && due < todayKey() && task.status !== 'Completed'
+  const addSub = () => { if (!subtaskText.trim()) return; onAddSubtask(task.id, subtaskText.trim()); setSubtaskText('') }
+  return <article className={'task-card ' + (task.status === 'Completed' ? 'task-complete' : '')}>
+    <div className="task-main-row">
+      <button className={'task-check ' + (task.status === 'Completed' ? 'checked' : '')} onClick={() => onStatus(task.id, task.status === 'Completed' ? 'Pending' : 'Completed')} title="Mark complete">{task.status === 'Completed' && <Check size={13} />}</button>
+      <div className="task-content">
+        <button className={'task-title ' + (task.status === 'Completed' ? 'strike' : '')} onClick={() => setExpanded(v => !v)}>{task.title}</button>
+        <div className="task-meta">
+          {project && <span className="project-chip"><i style={{ background: project.color }} />{project.name}</span>}
+          {task.subject && <span>{task.subject}</span>}
+          {task.minutes > 0 && <span><Clock3 size={12} />{tracked ? durationLabel(tracked) + ' / ' : ''}{task.minutes}m</span>}
+          {due && <span className={overdue ? 'overdue' : ''}><CalendarDays size={12} />{prettyDate(due)}</span>}
+          {(task.subtasks || []).length > 0 && <span><ListTodo size={12} />{doneSubs}/{task.subtasks.length}</span>}
+        </div>
+      </div>
+      <span className={'priority-pill priority-' + (task.priority || 'medium')}><i />{task.priority || 'medium'}</span>
+      <select aria-label="Task status" className={'status-picker status-' + task.status.toLowerCase().replace(' ', '-')} value={task.status} onChange={e => onStatus(task.id, e.target.value)}>
+        {statuses.map(s => <option key={s}>{s}</option>)}
+      </select>
+      <div className="task-actions">
+        <IconButton title="Start focus session" onClick={() => onFocus(task)}><Play size={15} /></IconButton>
+        <IconButton title="Edit task" onClick={() => onEdit(task)}><Pencil size={14} /></IconButton>
+        <IconButton title="Delete task" onClick={() => onDelete(task.id)}><Trash2 size={14} /></IconButton>
+      </div>
+      <IconButton title={expanded ? 'Collapse details' : 'Expand details'} onClick={() => setExpanded(v => !v)} className="expand-button">{expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</IconButton>
+    </div>
+    {expanded && <div className="task-expanded">
+      {task.details && <p className="task-notes">{task.details}</p>}
+      <div className="subtask-heading"><b>Checklist</b><span>{doneSubs} of {(task.subtasks || []).length} done</span></div>
+      {(task.subtasks || []).map(s => <label className="subtask-row" key={s.id}><input type="checkbox" checked={!!s.done} onChange={() => onToggleSubtask(task.id, s.id)} /><span className={s.done ? 'strike' : ''}>{s.title}</span></label>)}
+      <div className="subtask-add"><input value={subtaskText} onChange={e => setSubtaskText(e.target.value)} onKeyDown={e => e.key === 'Enter' && addSub()} placeholder="Add a subtask and press Enter" /><button className="button button-quiet" onClick={addSub}><Plus size={14} /> Add</button></div>
+    </div>}
+  </article>
+}
+function ProjectCard({ project, tasks, sessions, onOpen, onEdit }) {
+  const complete = tasks.filter(t => t.status === 'Completed').length
+  const progress = tasks.length ? Math.round(complete / tasks.length * 100) : 0
+  const mins = sessions.filter(s => s.projectId === project.id).reduce((n, s) => n + s.minutes, 0)
+  return <article className="project-card">
+    <div className="project-card-top"><div className="project-symbol" style={{ background: project.color + '20', color: project.color }}><FolderKanban size={20} /></div><button className="project-more" onClick={() => onEdit(project)} title="Edit project"><MoreHorizontal size={19} /></button></div>
+    <button className="project-name" onClick={() => onOpen(project)}>{project.name}<ArrowUpRight size={15} /></button>
+    <p>{project.description || 'A space for your tasks and milestones.'}</p>
+    <div className="project-progress-label"><span>{complete}/{tasks.length} tasks complete</span><b>{progress}%</b></div><ProgressBar value={progress} />
+    <div className="project-card-footer"><span><ListTodo size={13} />{tasks.filter(t => t.status !== 'Completed').length} active</span><span><Clock3 size={13} />{durationLabel(mins)}</span></div>
+  </article>
+}
+export default function App() {
+  const [data, setData] = useState(readStore)
+  const [page, setPage] = useState('Overview')
+  const [activeProjectId, setActiveProjectId] = useState(null)
+  const [theme, setTheme] = useState('dark')
+  const [search, setSearch] = useState('')
+  const [taskFilter, setTaskFilter] = useState('All')
+  const [taskSort, setTaskSort] = useState('due')
+  const [boardView, setBoardView] = useState(false)
+  const [modal, setModal] = useState(null)
+  const [editingTaskId, setEditingTaskId] = useState(null)
+  const [editingProjectId, setEditingProjectId] = useState(null)
+  const [taskForm, setTaskForm] = useState({ title: '', details: '', projectId: 'inbox', subject: 'General Studies', dueDate: '', priority: 'medium', minutes: '30', subtasks: '' })
+  const [projectForm, setProjectForm] = useState({ name: '', description: '', color: '#8b83f6' })
+  const [notice, setNotice] = useState('')
+  const [selectedTaskId, setSelectedTaskId] = useState(null)
+  const [timerMode, setTimerMode] = useState('Focus')
+  const [timeLeft, setTimeLeft] = useState(25 * 60)
+  const [running, setRunning] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+
+  useEffect(() => { localStorage.setItem(STORE_KEY, JSON.stringify(data)) }, [data])
+  useEffect(() => {
+    if (!running) return
+    const id = window.setInterval(() => setTimeLeft(v => Math.max(0, v - 1)), 1000)
+    return () => window.clearInterval(id)
+  }, [running])
+  useEffect(() => { if (running && timeLeft === 0) { setRunning(false); setNotice('Focus session finished. Save it to your study history.') } }, [running, timeLeft])
+
+  const today = todayKey()
+  const projects = data.projects || DEFAULT_PROJECTS
+  const activeProject = projects.find(p => p.id === activeProjectId) || null
+  const selectedTask = data.tasks.find(t => t.id === selectedTaskId) || null
+  const todaySessions = data.sessions.filter(s => s.date === today)
+  const todayMinutes = todaySessions.reduce((n, s) => n + s.minutes, 0)
+  const totalMinutes = data.sessions.reduce((n, s) => n + s.minutes, 0)
+  const completedCount = data.tasks.filter(t => t.status === 'Completed').length
+  const activeCount = data.tasks.filter(t => t.status !== 'Completed').length
+  const daysLeft = Math.max(0, Math.ceil((new Date((data.examDate || SEED.examDate) + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000))
+  const last7 = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = dateKey(d)
+    return { date: k, label: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d), value: data.sessions.filter(s => s.date === k).reduce((n, s) => n + s.minutes, 0) }
+  })
+  const maxDay = Math.max(60, ...last7.map(d => d.value))
+  const visibleTasks = useMemo(() => {
+    let list = [...data.tasks]
+    if (page === 'Today') list = list.filter(t => t.status !== 'Completed' && t.dueDate === today)
+    else if (page === 'Upcoming') list = list.filter(t => t.status !== 'Completed' && t.dueDate && t.dueDate > today)
+    else if (page === 'Completed') list = list.filter(t => t.status === 'Completed')
+    else if (page === 'Project' && activeProjectId) list = list.filter(t => t.projectId === activeProjectId)
+    else if (page === 'Inbox') list = list.filter(t => !t.projectId || t.projectId === 'inbox')
+    else if (page === 'Overview') list = list.filter(t => t.status !== 'Completed' && (t.dueDate === today || !t.dueDate))
+    if (taskFilter !== 'All' && page !== 'Today' && page !== 'Upcoming' && page !== 'Completed') list = list.filter(t => t.status === taskFilter)
+    if (search.trim()) list = list.filter(t => (t.title + ' ' + (t.details || '') + ' ' + (t.subject || '')).toLowerCase().includes(search.toLowerCase()))
+    if (taskSort === 'priority') list.sort((a, b) => (priorityRank[a.priority] ?? 2) - (priorityRank[b.priority] ?? 2))
+    else list.sort((a, b) => (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31'))
+    return list
+  }, [data.tasks, page, activeProjectId, taskFilter, taskSort, search, today])
+
+  const projectById = id => projects.find(p => p.id === id) || projects.find(p => p.id === 'inbox')
+  const setPageTo = (next, projectId = null) => { setPage(next); setActiveProjectId(projectId); setSearch(''); setTaskFilter('All') }
+  const updateTaskStatus = (id, status) => setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === id ? { ...t, status, completedAt: status === 'Completed' ? todayKey() : null } : t) }))
+  const deleteTask = id => { if (window.confirm('Delete this task?')) setData(d => ({ ...d, tasks: d.tasks.filter(t => t.id !== id) })) }
+  const toggleSubtask = (taskId, subId) => setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === taskId ? { ...t, subtasks: (t.subtasks || []).map(s => s.id === subId ? { ...s, done: !s.done } : s) } : t) }))
+  const addSubtask = (taskId, title) => setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === taskId ? { ...t, subtasks: [...(t.subtasks || []), { id: Date.now() + Math.random(), title, done: false }] } : t) }))
+  const openTaskModal = (projectId = null, task = null) => {
+    setEditingTaskId(task ? task.id : null)
+    setTaskForm(task ? {
+      title: task.title || '', details: task.details || '', projectId: task.projectId || projectId || 'inbox',
+      subject: task.subject || 'General Studies', dueDate: task.dueDate || '', priority: task.priority || 'medium',
+      minutes: String(task.minutes || 30), subtasks: (task.subtasks || []).map(s => s.title).join('\n')
+    } : { title: '', details: '', projectId: projectId || activeProjectId || 'inbox', subject: 'General Studies', dueDate: today, priority: 'medium', minutes: '30', subtasks: '' })
+    setModal('task')
+  }
+  const saveTask = () => {
+    if (!taskForm.title.trim()) return
+    const subs = taskForm.subtasks.split('\n').map(s => s.trim()).filter(Boolean).map((title, i) => ({ id: Date.now() + i, title, done: false }))
+    const payload = { title: taskForm.title.trim(), details: taskForm.details.trim(), projectId: taskForm.projectId, subject: taskForm.subject, dueDate: taskForm.dueDate, priority: taskForm.priority, minutes: Math.max(5, Number(taskForm.minutes) || 30), subtasks: subs }
+    if (editingTaskId) setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === editingTaskId ? { ...t, ...payload } : t) }))
+    else setData(d => ({ ...d, tasks: [{ id: Date.now(), ...payload, status: 'Pending', date: todayKey(), createdAt: new Date().toISOString() }, ...d.tasks] }))
+    setModal(null); setNotice(editingTaskId ? 'Task updated.' : 'Task added to your plan.')
+  }
+  const openProjectModal = project => {
+    setEditingProjectId(project ? project.id : null)
+    setProjectForm(project ? { name: project.name, description: project.description || '', color: project.color || '#8b83f6' } : { name: '', description: '', color: '#8b83f6' })
+    setModal('project')
+  }
+  const saveProject = () => {
+    if (!projectForm.name.trim()) return
+    if (editingProjectId) setData(d => ({ ...d, projects: d.projects.map(p => p.id === editingProjectId ? { ...p, ...projectForm, name: projectForm.name.trim() } : p) }))
+    else {
+      const project = { id: 'p-' + Date.now(), ...projectForm, name: projectForm.name.trim() }
+      setData(d => ({ ...d, projects: [...d.projects, project] })); setActiveProjectId(project.id); setPage('Project')
+    }
+    setModal(null); setNotice(editingProjectId ? 'Project updated.' : 'Project created. Now add tasks to it.')
+  }
+  const deleteProject = project => {
+    if (project.isDefault) return
+    if (!window.confirm('Delete this project? Its tasks will be moved to Inbox.')) return
+    setData(d => ({ ...d, projects: d.projects.filter(p => p.id !== project.id), tasks: d.tasks.map(t => t.projectId === project.id ? { ...t, projectId: 'inbox' } : t) }))
+    setPage('Projects'); setActiveProjectId(null); setModal(null); setNotice('Project deleted. Its tasks were moved to Inbox.')
+  }
+  const startFocus = task => {
+    if (task) { setSelectedTaskId(task.id); setSubjectForTimer(task.subject || 'General Studies') }
+    setTimeLeft(timerMode === 'Focus' ? 25 * 60 : timerMode === 'Short break' ? 5 * 60 : 15 * 60)
+    setRunning(true); setPage('Focus')
+  }
+  const [timerSubject, setSubjectForTimer] = useState('Computer Science')
+  const changeTimerMode = mode => { setTimerMode(mode); setRunning(false); setTimeLeft((mode === 'Focus' ? 25 : mode === 'Short break' ? 5 : 15) * 60) }
+  const saveFocusSession = () => {
+    const planned = timerMode === 'Focus' ? 25 : timerMode === 'Short break' ? 5 : 15
+    const elapsed = Math.max(1, Math.round((planned * 60 - timeLeft) / 60))
+    const mins = timeLeft === 0 ? planned : Math.min(planned, elapsed)
+    const task = selectedTask
+    const projectId = task ? task.projectId : activeProjectId || 'inbox'
+    setData(d => ({ ...d, sessions: [...d.sessions, { id: Date.now(), date: todayKey(), minutes: mins, mode: timerMode, subject: task ? task.subject : timerSubject, projectId, taskId: task ? task.id : null }] }))
+    setRunning(false); setTimeLeft(planned * 60); setNotice('Saved ' + mins + ' minutes to your study history.'); setPage('Overview')
+  }
+  const streak = (() => {
+    const days = new Set(data.sessions.map(s => s.date)); let d = new Date()
+    if (!days.has(today)) d.setDate(d.getDate() - 1)
+    let count = 0
+    while (days.has(dateKey(d))) { count++; d.setDate(d.getDate() - 1) }
+    return count
+  })()
+  const menu = [
+    { label: 'WORKSPACE', items: [['Overview', LayoutDashboard], ['Inbox', Inbox], ['Today', CalendarCheck], ['Upcoming', CalendarClock], ['Completed', CheckCircle2]] },
+    { label: 'TRACK', items: [['Focus', Timer], ['Analytics', BarChart3], ['Projects', FolderKanban]] }
+  ]
+  const pageTitle = page === 'Project' && activeProject ? activeProject.name : page === 'Focus' ? 'Focus timer' : page === 'Overview' ? 'Your study space' : page
+  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : 'Choose your next small step.'
+  const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={data.sessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
+
+  return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')}>
+    <aside className="sidebar">
+      <div className="brand-row"><div className="brand-mark"><BookOpen size={20} /></div><div className="brand-copy"><b>StudyFlow</b><small>STUDY WORKSPACE</small></div><IconButton title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)} className="collapse-control"><PanelLeftClose size={16} /></IconButton></div>
+      <button className="quick-add" onClick={() => openTaskModal()}><Plus size={17} /><span>Quick add task</span><kbd>N</kbd></button>
+      {menu.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-item ' + (page === name ? 'active' : '')} onClick={() => setPageTo(name)}><Icon size={17} /><span>{name}</span>{name === 'Inbox' && <em>{activeCount}</em>}{name === 'Today' && <em>{data.tasks.filter(t => t.status !== 'Completed' && t.dueDate === today).length}</em>}</button>)}</div>)}
+      <div className="project-nav-head"><span>MY PROJECTS</span><IconButton title="Create project" onClick={() => openProjectModal()}><Plus size={16} /></IconButton></div>
+      <div className="project-nav-list">{projects.filter(p => !p.isDefault).map(p => <button key={p.id} className={'project-nav-item ' + (page === 'Project' && activeProjectId === p.id ? 'active' : '')} onClick={() => setPageTo('Project', p.id)}><i style={{ background: p.color }} /><span>{p.name}</span><em>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'Completed').length}</em></button>)}</div>
+      <div className="sidebar-bottom"><div className="daily-goal-card"><div className="goal-title"><Target size={15} /><b>Daily focus goal</b></div><div className="goal-value">{(todayMinutes / 60).toFixed(1)}<span> / {data.goal || 4}h</span></div><ProgressBar value={todayMinutes / ((data.goal || 4) * 60) * 100} /><small>{Math.round(todayMinutes / ((data.goal || 4) * 60) * 100)}% of your daily goal</small></div>
+        <div className="sidebar-user"><div className="avatar">K</div><div className="user-text"><b>My study space</b><small>Keep showing up.</small></div><IconButton title="Toggle theme" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</IconButton></div></div>
+    </aside>
+    <main className="main-area">
+      <header className="topbar"><div className="topbar-left">{sidebarCollapsed && <IconButton title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}><PanelLeftOpen size={18} /></IconButton>}<div><div className="breadcrumb">MY WORKSPACE <span>/</span> {page === 'Project' ? 'PROJECTS' : page.toUpperCase()}</div><h1>{pageTitle}</h1><p>{pageSubtitle}</p></div></div><div className="topbar-right"><label className="search-box"><Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tasks..." /><kbd>/</kbd></label><div className="today-pill"><CalendarDays size={15} />{new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date())}</div><IconButton title="Toggle theme" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} className="top-theme">{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</IconButton><div className="avatar">K</div></div></header>
+      {notice && <div className="notice"><CheckCircle2 size={16} />{notice}<button onClick={() => setNotice('')}><X size={15} /></button></div>}
+      {page === 'Overview' && <div className="page-content">
+        <section className="hero-banner"><div className="hero-content"><div className="eyebrow"><Sparkles size={13} /> YOUR NEXT LEVEL STARTS HERE</div><h2>Make today <span>count.</span></h2><p>Progress is built one focused session at a time. Choose a task and get started.</p><div className="hero-actions"><button className="button button-light" onClick={() => startFocus()}><Play size={16} /> Start focus session</button><button className="hero-link" onClick={() => openTaskModal()}><Plus size={16} /> Add a task</button></div></div><div className="hero-graphic"><div className="hero-orbit orbit-a" /><div className="hero-orbit orbit-b" /><div className="hero-book"><BookOpen size={52} /></div><span className="hero-star star-a">✦</span><span className="hero-star star-b">✧</span></div></section>
+        <section className="stats-grid"><StatCard icon={Clock3} label="FOCUS TODAY" value={durationLabel(todayMinutes)} detail={todaySessions.length + ' sessions recorded'} tone="blue" /><StatCard icon={CheckCircle2} label="TASKS COMPLETED" value={completedCount} detail={activeCount + ' still in progress'} tone="green" /><StatCard icon={Flame} label="CURRENT STREAK" value={streak + ' days'} detail="Keep your momentum going" tone="orange" /><StatCard icon={Target} label="TOTAL FOCUS TIME" value={durationLabel(totalMinutes)} detail="Across all your projects" tone="purple" /></section>
+        <div className="overview-grid"><section className="surface activity-panel"><div className="section-heading"><div><h3>Focus activity</h3><p>Your study time over the last 7 days</p></div><span className="small-tag">THIS WEEK</span></div><div className="activity-total"><b>{durationLabel(last7.reduce((n, d) => n + d.value, 0))}</b><span>focused this week</span></div><div className="weekly-chart">{last7.map((d, i) => <div className="chart-day" key={d.date}><div className="chart-bar-track"><div className={'chart-bar ' + (i === 6 ? 'current' : '')} style={{ height: Math.max(3, d.value / maxDay * 100) + '%' }} title={d.value + ' minutes'} /></div><small>{d.label}</small></div>)}</div></section>
+          <section className="surface countdown-panel"><div className="section-heading"><div><h3>Exam countdown</h3><p>Your next important milestone</p></div><div className="countdown-icon"><Target size={18} /></div></div><div className="countdown-number"><b>{daysLeft}</b><span>days remaining</span></div><div className="countdown-bottom"><div><small>EXAM DATE</small><b>{prettyDate(data.examDate || SEED.examDate)}</b></div><button className="link-button" onClick={() => setPageTo('Settings')}>Edit date <ChevronRight size={14} /></button></div></section></div>
+        <section className="surface today-panel"><div className="section-heading"><div><h3>Today's priorities</h3><p>The next tasks on your list</p></div><button className="button button-outline" onClick={() => setPageTo('Today')}>View today <ChevronRight size={15} /></button></div>{taskList(visibleTasks.slice(0, 5))}{visibleTasks.length === 0 && <EmptyState icon={CalendarCheck} title="A clear schedule" detail="Add a task for today or enjoy your free time." action="Add task" onAction={() => openTaskModal()} />}<button className="add-task-line" onClick={() => openTaskModal()}><Plus size={16} /> Add a task</button></section>
+        <section className="section-heading projects-heading"><div><h3>Your projects</h3><p>Separate goals, organize tasks and see progress.</p></div><button className="button button-outline" onClick={() => setPageTo('Projects')}>All projects <ChevronRight size={15} /></button></section><div className="projects-grid">{projects.filter(p => !p.isDefault).slice(0, 3).map(p => <ProjectCard key={p.id} project={p} tasks={data.tasks.filter(t => t.projectId === p.id)} sessions={data.sessions} onOpen={p => setPageTo('Project', p.id)} onEdit={openProjectModal} />)}<button className="new-project-card" onClick={() => openProjectModal()}><div><Plus size={20} /></div><b>Create a project</b><span>Give a goal its own space</span></button></div>
+      </div>}
+      {page === 'Projects' && <div className="page-content"><div className="page-toolbar"><div><b>{projects.filter(p => !p.isDefault).length} projects</b><span>Organize your work by goal.</span></div><button className="button button-primary" onClick={() => openProjectModal()}><Plus size={16} /> New project</button></div><div className="projects-grid">{projects.filter(p => !p.isDefault).map(p => <ProjectCard key={p.id} project={p} tasks={data.tasks.filter(t => t.projectId === p.id)} sessions={data.sessions} onOpen={p => setPageTo('Project', p.id)} onEdit={openProjectModal} />)}<button className="new-project-card" onClick={() => openProjectModal()}><div><Plus size={20} /></div><b>Create a project</b><span>Give a goal its own space</span></button></div></div>}
+      {['Inbox', 'Today', 'Upcoming', 'Completed', 'Project'].includes(page) && <div className="page-content"><section className="surface task-manager"><div className="task-manager-toolbar"><div><b>{visibleTasks.length} tasks</b><span>{page === 'Project' ? 'Tasks in this project' : 'Keep your next actions clear and achievable.'}</span></div><div className="toolbar-actions"><label className="sort-select"><SlidersHorizontal size={14} /><select value={taskSort} onChange={e => setTaskSort(e.target.value)}><option value="due">Sort: Due date</option><option value="priority">Sort: Priority</option></select></label><button className="button button-primary" onClick={() => openTaskModal(page === 'Project' ? activeProjectId : null)}><Plus size={16} /> Add task</button></div></div>
+        <div className="task-filter-row">{(page === 'Today' || page === 'Upcoming' || page === 'Completed' ? ['All'] : ['All', ...statuses]).map(f => <button key={f} className={taskFilter === f ? 'filter-tab selected' : 'filter-tab'} onClick={() => setTaskFilter(f)}>{f}</button>)}<div className="view-switch"><button className={!boardView ? 'view-active' : ''} onClick={() => setBoardView(false)} title="List view"><ListTodo size={16} /></button><button className={boardView ? 'view-active' : ''} onClick={() => setBoardView(true)} title="Board view"><LayoutDashboard size={16} /></button></div></div>
+        {visibleTasks.length === 0 ? <EmptyState icon={ListTodo} title="No tasks found" detail="Add a task here or change your filters to see more." action="Create task" onAction={() => openTaskModal(page === 'Project' ? activeProjectId : null)} /> : boardView ? <div className="board-columns">{statuses.map(status => <div className="board-column" key={status}><div className="board-column-title"><span className={'status-dot dot-' + status.toLowerCase().replace(' ', '-')} />{status}<em>{visibleTasks.filter(t => t.status === status).length}</em></div>{taskList(visibleTasks.filter(t => t.status === status))}</div>)}</div> : <div className="task-list">{taskList(visibleTasks)}</div>}
+      </section>{page === 'Project' && activeProject && <div className="project-bottom-actions"><button className="button button-outline" onClick={() => openProjectModal(activeProject)}><Pencil size={14} /> Edit project</button>{!activeProject.isDefault && <button className="button button-danger" onClick={() => deleteProject(activeProject)}><Trash2 size={14} /> Delete project</button>}</div>}</div>}
+      {page === 'Focus' && <div className="page-content focus-layout"><section className="surface focus-main"><div className="section-heading"><div><h3>Deep work session</h3><p>Protect your attention. Make the next 25 minutes count.</p></div><span className="small-tag">POMODORO</span></div><div className="timer-modes">{['Focus', 'Short break', 'Long break'].map(m => <button key={m} className={timerMode === m ? 'active' : ''} onClick={() => changeTimerMode(m)}>{m}</button>)}</div><div className="timer-circle"><div className="timer-circle-inner"><small>{timerMode.toUpperCase()}</small><strong>{fmtTime(timeLeft)}</strong><span>{running ? 'Stay in the zone' : timeLeft === 0 ? 'Session complete' : 'Ready when you are'}</span></div></div><div className="timer-buttons"><button className="button button-primary timer-start" onClick={() => timeLeft === 0 ? saveFocusSession() : setRunning(v => !v)}>{running ? <Pause size={17} /> : <Play size={17} />}{running ? 'Pause timer' : timeLeft === 0 ? 'Save session' : 'Start focus'}</button><IconButton title="Reset timer" onClick={() => { setRunning(false); setTimeLeft((timerMode === 'Focus' ? 25 : timerMode === 'Short break' ? 5 : 15) * 60) }}><RotateCcw size={17} /></IconButton></div><div className="focus-task-select"><label>FOCUSING ON</label><select value={selectedTaskId || ''} onChange={e => setSelectedTaskId(e.target.value ? Number(e.target.value) : null)}><option value="">General study session</option>{data.tasks.filter(t => t.status !== 'Completed').map(t => <option key={t.id} value={t.id}>{t.title}</option>)}</select></div><div className="focus-note"><CircleHelp size={15} /> When your session ends, save it to add the time to the selected task and project.</div></section><aside className="focus-side"><section className="surface"><h3>Focus routine</h3>{[['blue','25 min','Deep focus'],['green','5 min','Short break'],['purple','15 min','Long break']].map(x => <div className="routine-row" key={x[0]}><i className={'routine-dot ' + x[0]} /><div><b>{x[1]}</b><small>{x[2]}</small></div></div>)}</section><section className="surface focus-today"><h3>Today's progress</h3><strong>{durationLabel(todayMinutes)}</strong><span>focused today</span><ProgressBar value={todayMinutes / ((data.goal || 4) * 60) * 100} /><small>{todayMinutes} of {(data.goal || 4) * 60} minutes goal</small></section>{selectedTask && <section className="surface selected-focus-task"><small>SELECTED TASK</small><b>{selectedTask.title}</b><span>{projectById(selectedTask.projectId)?.name}</span></section>}</aside></div>}
+      {page === 'Analytics' && <div className="page-content"><section className="stats-grid"><StatCard icon={Clock3} label="TOTAL FOCUS TIME" value={durationLabel(totalMinutes)} detail="Across recorded sessions" tone="blue" /><StatCard icon={CheckCircle2} label="COMPLETED TASKS" value={completedCount} detail="Across all projects" tone="green" /><StatCard icon={Flame} label="CURRENT STREAK" value={streak + ' days'} detail="Consecutive active days" tone="orange" /><StatCard icon={Target} label="DAILY GOAL" value={(data.goal || 4) + 'h'} detail="Your daily target" tone="purple" /></section><div className="overview-grid analytics-grid"><section className="surface activity-panel"><div className="section-heading"><div><h3>Weekly study report</h3><p>Minutes focused each day</p></div></div><div className="weekly-chart analytics-chart">{last7.map((d, i) => <div className="chart-day" key={d.date}><div className="chart-bar-track"><div className={'chart-bar ' + (i === 6 ? 'current' : '')} style={{ height: Math.max(3, d.value / maxDay * 100) + '%' }} /><small>{d.value}m</small></div><small>{d.label}</small></div>)}</div></section><section className="surface"><div className="section-heading"><div><h3>Time by project</h3><p>Where your time goes</p></div></div><div className="project-time-list">{projects.filter(p => !p.isDefault).map(p => { const mins = data.sessions.filter(s => s.projectId === p.id).reduce((n, s) => n + s.minutes, 0); return <div className="project-time-row" key={p.id}><div><i style={{ background: p.color }} /><span>{p.name}</span><b>{durationLabel(mins)}</b></div><ProgressBar value={totalMinutes ? mins / totalMinutes * 100 : 0} /></div> })}</div></section></div></div>}
+      {page === 'Settings' && <div className="page-content"><section className="surface settings-card"><div className="section-heading"><div><h3>Study preferences</h3><p>Set up the workspace around your goals.</p></div></div><div className="setting-row"><div><b>Daily focus goal</b><small>How many hours do you want to study each day?</small></div><select value={data.goal || 4} onChange={e => setData(d => ({ ...d, goal: Number(e.target.value) }))}>{[1,2,3,4,5,6,7,8,10,12].map(n => <option key={n} value={n}>{n} hours</option>)}</select></div><div className="setting-row"><div><b>Next exam date</b><small>Used by the dashboard countdown.</small></div><input type="date" value={data.examDate || SEED.examDate} onChange={e => setData(d => ({ ...d, examDate: e.target.value }))} /></div><div className="setting-row"><div><b>Appearance</b><small>Switch between dark and light workspace.</small></div><button className="button button-outline" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</button></div><div className="setting-row"><div><b>Study data</b><small>Saved in this browser using local storage. Export a backup before clearing browser data.</small></div><button className="button button-danger" onClick={() => { if (window.confirm('Clear all tasks, projects and study sessions? This cannot be undone.')) { localStorage.removeItem(STORE_KEY); setData({ ...SEED, projects: DEFAULT_PROJECTS, sessions: [], tasks: [] }); setNotice('Workspace data cleared.') } }}>Clear workspace</button></div><div className="privacy-callout"><CheckCircle2 size={16} /> Your tasks and study history stay on this device. No account or backend is required.</div></section></div>}
+      <footer className="app-footer">StudyFlow <span>·</span> Consistency over intensity</footer>
+    </main>
+
+    {modal === 'task' && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(null)}><section className="modal-card"><div className="modal-heading"><div><span className="modal-kicker">{editingTaskId ? 'UPDATE TASK' : 'NEW TASK'}</span><h2>{editingTaskId ? 'Edit task' : 'Create a task'}</h2><p>Define the next action, then make time for it.</p></div><IconButton title="Close" onClick={() => setModal(null)}><X size={18} /></IconButton></div><label>Task name<input autoFocus value={taskForm.title} onChange={e => setTaskForm(f => ({ ...f, title: e.target.value }))} onKeyDown={e => e.key === 'Enter' && saveTask()} placeholder="e.g. Complete chapter 4 revision" /></label><label>Project<select value={taskForm.projectId} onChange={e => setTaskForm(f => ({ ...f, projectId: e.target.value }))}>{projects.map(p => <option value={p.id} key={p.id}>{p.name}</option>)}</select></label><div className="form-grid"><label>Due date<input type="date" value={taskForm.dueDate} onChange={e => setTaskForm(f => ({ ...f, dueDate: e.target.value }))} /></label><label>Priority<select value={taskForm.priority} onChange={e => setTaskForm(f => ({ ...f, priority: e.target.value }))}>{priorities.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></label></div><div className="form-grid"><label>Estimated minutes<input type="number" min="5" step="5" value={taskForm.minutes} onChange={e => setTaskForm(f => ({ ...f, minutes: e.target.value }))} /></label><label>Subject<select value={taskForm.subject} onChange={e => setTaskForm(f => ({ ...f, subject: e.target.value }))}>{data.subjects.map(s => <option key={s}>{s}</option>)}</select></label></div><label>Notes / description<textarea rows="3" value={taskForm.details} onChange={e => setTaskForm(f => ({ ...f, details: e.target.value }))} placeholder="Add context, links or what you need to remember..." /></label><label>Subtasks <small>(one item per line)</small><textarea rows="3" value={taskForm.subtasks} onChange={e => setTaskForm(f => ({ ...f, subtasks: e.target.value }))} placeholder={'Read the topic\\nMake short notes\\nSolve 10 questions'} /></label><div className="modal-footer"><button className="button button-outline" onClick={() => setModal(null)}>Cancel</button><button className="button button-primary" onClick={saveTask}><Check size={16} />{editingTaskId ? 'Save changes' : 'Create task'}</button></div></section></div>}
+    {modal === 'project' && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(null)}><section className="modal-card"><div className="modal-heading"><div><span className="modal-kicker">{editingProjectId ? 'PROJECT SETTINGS' : 'NEW PROJECT'}</span><h2>{editingProjectId ? 'Edit project' : 'Create a project'}</h2><p>Give a goal its own space and task list.</p></div><IconButton title="Close" onClick={() => setModal(null)}><X size={18} /></IconButton></div><label>Project name<input autoFocus value={projectForm.name} onChange={e => setProjectForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. GPSC preparation" /></label><label>Description<input value={projectForm.description} onChange={e => setProjectForm(f => ({ ...f, description: e.target.value }))} placeholder="What do you want to achieve?" /></label><label>Project color<div className="color-picker">{['#8b83f6','#4f9be8','#49b99a','#e2a45e','#e57d9e','#67b6bd','#9aacc0'].map(c => <button key={c} className={projectForm.color === c ? 'chosen' : ''} style={{ background: c }} onClick={() => setProjectForm(f => ({ ...f, color: c }))} aria-label={'Choose ' + c} />)}</div></label><div className="modal-footer">{editingProjectId && editingProjectId !== 'inbox' && <button className="button button-danger" onClick={() => deleteProject(projects.find(p => p.id === editingProjectId))}><Trash2 size={15} /> Delete</button>}<span /><button className="button button-outline" onClick={() => setModal(null)}>Cancel</button><button className="button button-primary" onClick={saveProject}><Check size={16} />Save project</button></div></section></div>}
+  </div>
 }
