@@ -37,6 +37,7 @@ const SEED = {
 function readStore() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}')
+    const legacyActivity = JSON.parse(localStorage.getItem('studyflow-site-activity') || '{}')
     const projects = Array.isArray(saved.projects) && saved.projects.length ? saved.projects : DEFAULT_PROJECTS
     const tasks = (Array.isArray(saved.tasks) ? saved.tasks : SEED.tasks).map(t => ({
       ...t,
@@ -49,7 +50,7 @@ function readStore() {
     }))
     return { ...SEED, ...saved, projects, tasks, sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
       notes: Array.isArray(saved.notes) ? saved.notes : [],
-      siteActivity: saved.siteActivity && typeof saved.siteActivity === 'object' ? saved.siteActivity : {},
+      siteActivity: { ...legacyActivity, ...(saved.siteActivity && typeof saved.siteActivity === 'object' ? saved.siteActivity : {}) },
       trackWebsiteTime: saved.trackWebsiteTime !== false }
   } catch {
     return { ...SEED, projects: DEFAULT_PROJECTS, tasks: SEED.tasks, sessions: [] }
@@ -185,6 +186,7 @@ export default function App() {
       }
       try { sessionStorage.setItem('studyflow-github-token', token) } catch {}
       localStorage.removeItem(STORE_KEY)
+      localStorage.removeItem('studyflow-site-activity')
       setGithubToken(token)
       setGithubReady(true)
       setSyncStatus('saved')
@@ -236,6 +238,7 @@ export default function App() {
         else await syncStudyflowToGitHub(githubToken, latestDataRef.current)
         if (cancelled) return
         localStorage.removeItem(STORE_KEY)
+        localStorage.removeItem('studyflow-site-activity')
         setGithubReady(true)
         setSyncStatus('saved')
         setLastSyncedAt(new Date().toISOString())
