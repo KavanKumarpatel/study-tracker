@@ -205,6 +205,12 @@ export default function App() {
     setDriveMessage('Google Drive disconnected from this browser session.')
   }
 
+  const useDriveRoot = () => {
+    setDriveFolder({ id: 'root', name: 'My Drive (root)', url: 'https://drive.google.com/drive/my-drive' })
+    setDriveMessage('New and updated notes will be saved directly in My Drive.')
+    setDriveStatus('connected')
+  }
+
   const chooseDriveFolder = async () => {
     if (!driveToken) {
       setDriveMessage('Connect Google Drive first, then choose a folder.')
@@ -612,6 +618,7 @@ export default function App() {
         onConnectDrive={connectDrive}
         onDisconnectDrive={disconnectDrive}
         onChooseDriveFolder={chooseDriveFolder}
+        onUseDriveRoot={useDriveRoot}
         onImportDriveNotes={importGoogleDriveNotes}
         onSyncAllNotesToDrive={() => syncAllNotesToGoogleDrive(data.notes || [])}
         onSaveNoteToDrive={saveNoteToGoogleDrive}
