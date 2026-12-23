@@ -39,3 +39,20 @@ The token is held only in the current browser session and is never committed to 
 ## Website active-time tracking
 
 The **Website time** section tracks the StudyFlow tab only. Time is counted while the tab is visible and the user has interacted with the page recently. It pauses when the tab is hidden or idle. It does not monitor other websites, tabs or desktop applications.
+
+
+## Google Drive notes sync
+
+StudyFlow can also keep a Markdown copy of each note in a Google Drive folder. GitHub remains the full app database; Drive is an additional notes destination.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or select a project.
+2. Enable **Google Drive API** and **Google Picker API**.
+3. Configure the OAuth consent screen. If the app is in Testing, add your Google account as a test user.
+4. Create an OAuth Client ID with application type **Web application**. Add `https://kavankumarpatel.github.io` as an authorised JavaScript origin.
+5. Create an API key. Restrict it to the StudyFlow website and Google Drive / Picker APIs.
+6. In StudyFlow → Notes → Drive setup, enter the OAuth Client ID, API key and Cloud project number; then connect Google Drive.
+7. StudyFlow creates a `StudyFlow Notes` folder automatically. You can use **Choose Drive folder** to pick a different folder.
+
+Notes saved while Drive is connected are copied as Markdown files to the chosen folder. **Sync all to Drive** copies existing notes, and **Import Drive notes** brings StudyFlow-created notes back into the app.
+
+Google access is requested with the `drive.file` scope so the app can work with files it creates or that you explicitly select, rather than requesting unrestricted access to all Drive files. Google access tokens are short-lived and held in memory; reconnect after a reload or when Google reports that the token has expired.
