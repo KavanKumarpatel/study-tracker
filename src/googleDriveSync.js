@@ -44,9 +44,12 @@ async function driveFetch(token, url, options = {}) {
   return response.text()
 }
 
-export async function authorizeGoogleDrive(clientId) {
-  if (!clientId?.trim()) throw new Error('Enter your Google OAuth Client ID first.')
+export async function prepareGoogleDrive() {
   await loadScript('https://accounts.google.com/gsi/client', 'studyflow-google-identity')
+}
+export function authorizeGoogleDrive(clientId) {
+  if (!clientId?.trim()) return Promise.reject(new Error('Enter your Google OAuth Client ID first.'))
+  if (!window.google?.accounts?.oauth2) return Promise.reject(new Error('Google sign-in is still loading. Save the Client ID, wait a moment, then click Connect again.'))
   return new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId.trim(),
