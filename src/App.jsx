@@ -130,7 +130,12 @@ export default function App() {
   const [data, setData] = useState(readStore)
   const [page, setPage] = useState('Overview')
   const [activeProjectId, setActiveProjectId] = useState(null)
-  const [theme, setTheme] = useState('dark')
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('studyflow-theme') || 'dark' } catch { return 'dark' }
+  })
+  useEffect(() => {
+    try { localStorage.setItem('studyflow-theme', theme) } catch {}
+  }, [theme])
   const [search, setSearch] = useState('')
   const [taskFilter, setTaskFilter] = useState('All')
   const [taskSort, setTaskSort] = useState('due')
