@@ -36,3 +36,22 @@ The included workflow builds the app and publishes the `dist` folder on pushes t
 
 ## Data and privacy
 No backend or account is required. Tasks, preferences and sessions are stored locally in this browser. Clearing browser site data removes them.
+
+
+## Notes workspace and Google Drive
+
+- Create, search, edit and delete Markdown study notes in the Notes section.
+- Notes are stored locally in this browser by default.
+- To sync notes to Drive, configure a Google Cloud project in Notes → Drive setup:
+  1. Enable Google Drive API and Google Picker API.
+  2. Create a Web application OAuth Client ID and an API key.
+  3. Add `https://kavankumarpatel.github.io` as an authorized JavaScript origin.
+  4. Restrict the API key to this website and the Picker API.
+  5. During OAuth testing, add your Google account as a test user.
+  6. Enter the Client ID, API key and project number in StudyFlow, then connect Google Drive.
+- StudyFlow requests the narrower `drive.file` scope. It saves notes in the default `StudyFlow Notes` folder or a folder you explicitly choose in Google Picker. It does not request unrestricted access to the entire Drive.
+- Drive access tokens are held in memory for the current browser session; reconnect after reloading the site or when the token expires.
+
+## Website active-time tracking
+
+The Website time section tracks StudyFlow tab activity in this browser. It counts while the tab is visible and there has been an interaction within the previous two minutes. It pauses when the tab is hidden or idle. It does not monitor other sites, browser tabs or desktop applications. Activity data is stored locally on this device.
