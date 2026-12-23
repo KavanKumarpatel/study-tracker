@@ -16,6 +16,7 @@ export default function NotesWorkspace({
   onConnectDrive,
   onDisconnectDrive,
   onChooseDriveFolder,
+  onUseDriveRoot,
   onImportDriveNotes,
   onSyncAllNotesToDrive,
   onSaveNoteToDrive,
@@ -136,6 +137,7 @@ export default function NotesWorkspace({
       <div className="drive-settings-actions">
         <button className="button button-primary" disabled={driveBusy || !driveConfig.clientId} onClick={onConnectDrive}>{driveBusy ? 'Please wait...' : driveConnected ? 'Reconnect Google Drive' : 'Connect Google Drive'}</button>
         <button className="button button-outline" disabled={driveBusy || !driveConnected || !driveConfig.apiKey || !driveConfig.projectNumber} onClick={onChooseDriveFolder}><FolderOpen size={14} /> Choose Drive folder</button>
+        <button className="button button-quiet" disabled={driveBusy || !driveConnected} onClick={onUseDriveRoot}><HardDrive size={14} /> Use My Drive root</button>
         <button className="button button-quiet" disabled={driveBusy || !driveConnected} onClick={onImportDriveNotes}><RefreshCw size={14} /> Import Drive notes</button>
         {driveConnected && <button className="button button-danger" disabled={driveBusy} onClick={onDisconnectDrive}>Disconnect</button>}
       </div>
