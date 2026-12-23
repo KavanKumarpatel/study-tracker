@@ -1,17 +1,19 @@
 # StudyFlow — Personal Study Tracker
 
-A responsive React + Vite study dashboard for tracking focus time, tasks, exam preparation and weekly progress.
+A responsive React + Vite study workspace for organising projects, tasks, focus sessions, notes and active website time.
 
 ## Features
-- Overview dashboard with today's study time, completed tasks, current streak and total study time.
-- Pomodoro timer with focus, short break and long break modes.
-- Task manager with subjects, estimated time and Pending / In Progress / Completed states.
-- Analytics with a seven-day study chart and subject-wise time breakdown.
-- Exam countdown and configurable daily study goal.
-- Local persistence using browser localStorage.
-- Responsive layout and dark / light theme.
+
+- Projects with their own task lists and progress.
+- Task details, priorities, due dates, estimated time and checklists.
+- Focus timer with 25-minute focus, 5-minute short break and 15-minute long break.
+- Notes workspace with Markdown editing, categories, tags and search.
+- Website active-time tracking while the StudyFlow tab is visible and recently active.
+- Weekly activity charts, study streaks, exam countdown and daily goals.
+- Responsive dark and light themes.
 
 ## Run locally
+
 Requires Node.js 20 or later.
 
 ```bash
@@ -19,39 +21,39 @@ npm install
 npm run dev
 ```
 
-## Build
+## Permanent data storage
 
-```bash
-npm run build
-npm run preview
-```
+The single database file for the app is **`studyflow-data.json`**.
 
-## Deploy to GitHub Pages
-1. Open repository **Settings → Pages**.
-2. Select **GitHub Actions** as the build and deployment source.
-3. Open **Actions** and monitor the deployment workflow after pushing to `main`.
-4. The site URL will be https://kavankumarpatel.github.io/study-tracker/
+It stores projects, tasks, notes, focus sessions, settings and daily active-time totals. Once connected, StudyFlow automatically writes updates to this file on the `main` branch. Git history provides a version history of database changes.
 
-The included workflow builds the app and publishes the `dist` folder on pushes to `main`.
+To enable sync in the website:
 
-## Data and privacy
-No backend or account is required. Tasks, preferences and sessions are stored locally in this browser. Clearing browser site data removes them.
+1. Create a [GitHub fine-grained personal access token](https://github.com/settings/personal-access-tokens/new).
+2. Set repository access to only **KavanKumarpatel/study-tracker**.
+3. Grant **Contents: Read and write**. Metadata read-only is sufficient.
+4. In StudyFlow, open **Settings → GitHub database connection**, paste the token, and select **Connect GitHub**.
+5. The token is kept only in the current browser session and is never written to this repository.
 
+Changes are automatically synced a few seconds after edits. You can also select **Sync now** in Settings. Reconnect GitHub after opening a new browser session.
 
-## Notes workspace and Google Drive
+## Website active-time log
 
-- Create, search, edit and delete Markdown study notes in the Notes section.
-- Notes are stored locally in this browser by default.
-- To sync notes to Drive, configure a Google Cloud project in Notes → Drive setup:
-  1. Enable Google Drive API and Google Picker API.
-  2. Create a Web application OAuth Client ID and an API key.
-  3. Add `https://kavankumarpatel.github.io` as an authorized JavaScript origin.
-  4. For website restrictions, allow both `https://kavankumarpatel.github.io/*` and `https://docs.google.com/*`. Under API restrictions, allow both Google Picker API and Google Drive API.
-  5. During OAuth testing, add your Google account as a test user.
-  6. Enter the Client ID, API key and project number in StudyFlow, then connect Google Drive.
-- StudyFlow requests the narrower `drive.file` scope. It saves notes in the default `StudyFlow Notes` folder or a folder you explicitly choose in Google Picker. It does not request unrestricted access to the entire Drive.
-- Drive access tokens are held in memory for the current browser session; reconnect after reloading the site or when the token expires.
+The **Website time** section tracks the StudyFlow tab only. Time is counted while the tab is visible and the user has interacted with the page recently. It pauses when the tab is hidden or idle. It does not monitor other websites, tabs or desktop applications.
 
-## Website active-time tracking
+Daily totals are stored in `studyflow-data.json` and summarised below in this README.
 
-The Website time section tracks StudyFlow tab activity in this browser. It counts while the tab is visible and there has been an interaction within the previous two minutes. It pauses when the tab is hidden or idle. It does not monitor other sites, browser tabs or desktop applications. Activity data is stored locally on this device.
+<!-- STUDYFLOW_TIME_LOG_START -->
+## StudyFlow website active-time log
+
+This table is updated automatically by StudyFlow when GitHub sync runs.
+
+| Date | Active time | Active seconds |
+| --- | ---: | ---: |
+| No activity recorded yet | 0m | 0 |
+
+<!-- STUDYFLOW_TIME_LOG_END -->
+
+## Notes
+
+Notes are stored in the same GitHub JSON database as tasks and projects. They can also be exported individually as Markdown files from the Notes workspace.
