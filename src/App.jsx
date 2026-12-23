@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import NotesWorkspace from './NotesWorkspace.jsx'
-import WebsiteTimePage from './WebsiteTimePage.jsx'
+import WebsiteTimePage, { WebsiteTimeTracker } from './WebsiteTimePage.jsx'
 import {
   LayoutDashboard, Inbox, CalendarDays, CalendarClock, FolderKanban, Plus, Search,
   Timer, BarChart3, Settings, BookOpen, Flame, Clock3, Target, Play, Pause,
@@ -261,6 +261,7 @@ export default function App() {
   const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={data.sessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
 
   return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')}>
+    <WebsiteTimeTracker />
     <aside className="sidebar">
       <div className="brand-row"><div className="brand-mark"><BookOpen size={20} /></div><div className="brand-copy"><b>StudyFlow</b><small>STUDY WORKSPACE</small></div><IconButton title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)} className="collapse-control"><PanelLeftClose size={16} /></IconButton></div>
       <button className="quick-add" onClick={() => openTaskModal()}><Plus size={17} /><span>Quick add task</span><kbd>N</kbd></button>
