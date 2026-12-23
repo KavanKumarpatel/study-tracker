@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { loadStudyflowDatabase, syncStudyflowToGitHub, validateRepositoryToken } from './githubSync.js'
 import NotesWorkspace from './NotesWorkspace.jsx'
 import WebsiteTimePage, { WebsiteTimeTracker } from './WebsiteTimePage.jsx'
 import {
@@ -46,7 +47,10 @@ function readStore() {
       subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
       status: t.status || 'Pending'
     }))
-    return { ...SEED, ...saved, projects, tasks, sessions: Array.isArray(saved.sessions) ? saved.sessions : [] }
+    return { ...SEED, ...saved, projects, tasks, sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
+      notes: Array.isArray(saved.notes) ? saved.notes : [],
+      siteActivity: saved.siteActivity && typeof saved.siteActivity === 'object' ? saved.siteActivity : {},
+      trackWebsiteTime: saved.trackWebsiteTime !== false }
   } catch {
     return { ...SEED, projects: DEFAULT_PROJECTS, tasks: SEED.tasks, sessions: [] }
   }
@@ -140,8 +144,17 @@ export default function App() {
   const [timeLeft, setTimeLeft] = useState(25 * 60)
   const [running, setRunning] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [githubToken, setGithubToken] = useState(() => { try { return sessionStorage.getItem('studyflow-github-token') || '' } catch { return '' } })
+  const [githubTokenDraft, setGithubTokenDraft] = useState('')
+  const [githubReady, setGithubReady] = useState(false)
+  const [syncStatus, setSyncStatus] = useState(() => { try { return sessionStorage.getItem('studyflow-github-token') ? 'loading' : 'disconnected' } catch { return 'disconnected' } })
+  const [syncMessage, setSyncMessage] = useState('')
+  const [lastSyncedAt, setLastSyncedAt] = useState('')
+  const syncTimerRef = useRef(null)
+  const syncBusyRef = useRef(false)
+  const latestDataRef = useRef(data)
 
-  useEffect(() => { localStorage.setItem(STORE_KEY, JSON.stringify(data)) }, [data])
+  useEffect(() => { latestDataRef.current = data }, [data])
   useEffect(() => {
     if (!running) return
     const id = window.setInterval(() => setTimeLeft(v => Math.max(0, v - 1)), 1000)
