@@ -136,7 +136,8 @@ export async function syncStudyflowToGitHub(token, appData) {
     goal: appData.goal || 4,
     examDate: appData.examDate || '',
     siteActivity: appData.siteActivity || {},
-    trackWebsiteTime: appData.trackWebsiteTime !== false
+    trackWebsiteTime: appData.trackWebsiteTime !== false,
+    driveFolder: appData.driveFolder || null
   }
   const json = JSON.stringify(safeData, null, 2) + '\n'
   const databaseResult = await putFile(DATABASE_PATH, json, token, 'Sync StudyFlow database')
