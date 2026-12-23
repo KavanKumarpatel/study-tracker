@@ -169,6 +169,28 @@ export default function App() {
     trackWebsiteTime: remote.trackWebsiteTime !== false
   })
 
+  const mergeLegacyData = remote => {
+    const local = latestDataRef.current
+    const mergedRecords = (remoteRows, localRows) => {
+      const map = new Map()
+      ;[...(remoteRows || []), ...(localRows || [])].forEach(item => map.set(String(item.id), item))
+      return Array.from(map.values())
+    }
+    const remoteData = normalizeRemoteData(remote)
+    const activity = { ...(remoteData.siteActivity || {}) }
+    Object.entries(local.siteActivity || {}).forEach(([day, seconds]) => {
+      activity[day] = Math.max(Number(activity[day] || 0), Number(seconds || 0))
+    })
+    return {
+      ...remoteData,
+      projects: mergedRecords(remoteData.projects, local.projects),
+      tasks: mergedRecords(remoteData.tasks, local.tasks),
+      sessions: mergedRecords(remoteData.sessions, local.sessions),
+      notes: mergedRecords(remoteData.notes, local.notes),
+      siteActivity: activity
+    }
+  }
+
   const connectGitHub = async () => {
     const token = githubTokenDraft.trim()
     if (!token) { setSyncMessage('Paste your fine-grained GitHub token first.'); return }
@@ -178,8 +200,10 @@ export default function App() {
       await validateRepositoryToken(token)
       const remote = await loadStudyflowDatabase(token)
       if (remote) {
-        setData(normalizeRemoteData(remote))
-        setSyncMessage('Existing GitHub database loaded.')
+        const merged = mergeLegacyData(remote)
+        setData(merged)
+        await syncStudyflowToGitHub(token, merged)
+        setSyncMessage('GitHub database loaded and merged with existing browser data.')
       } else {
         await syncStudyflowToGitHub(token, latestDataRef.current)
         setSyncMessage('Created studyflow-data.json and added the active-time table to README.md.')
