@@ -199,11 +199,12 @@ export default function App() {
     try {
       await validateRepositoryToken(token)
       const remote = await loadStudyflowDatabase(token)
+      const hasLegacyData = !!localStorage.getItem(STORE_KEY) || !!localStorage.getItem('studyflow-site-activity')
       if (remote) {
-        const merged = mergeLegacyData(remote)
-        setData(merged)
-        await syncStudyflowToGitHub(token, merged)
-        setSyncMessage('GitHub database loaded and merged with existing browser data.')
+        const loaded = hasLegacyData ? mergeLegacyData(remote) : normalizeRemoteData(remote)
+        setData(loaded)
+        if (hasLegacyData) await syncStudyflowToGitHub(token, loaded)
+        setSyncMessage(hasLegacyData ? 'GitHub database merged with your existing browser data.' : 'Existing GitHub database loaded.')
       } else {
         await syncStudyflowToGitHub(token, latestDataRef.current)
         setSyncMessage('Created studyflow-data.json and added the active-time table to README.md.')
