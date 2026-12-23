@@ -131,6 +131,9 @@ function makeMultipart(metadata, content) {
 export async function saveNoteToDrive(note, token, folder) {
   if (!token) throw new Error('Connect Google Drive before syncing notes.')
   if (!folder?.id) throw new Error('Choose a Google Drive folder before syncing notes.')
+  const targetFolderId = folder.id === 'root'
+    ? (await driveFetch(token, DRIVE_API + '/files/root?fields=id')).id
+    : folder.id
   const metadata = {
     name: (note.title || 'StudyFlow note').trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 120) + '.md',
     mimeType: 'text/markdown',
@@ -149,8 +152,8 @@ export async function saveNoteToDrive(note, token, folder) {
     endpoint = UPLOAD_API + '/files/' + encodeURIComponent(fileId) + '?uploadType=multipart&fields=id,name,webViewLink,modifiedTime,parents,appProperties'
     const existing = await driveFetch(token, DRIVE_API + '/files/' + encodeURIComponent(fileId) + '?fields=id,parents')
     const parents = existing.parents || []
-    if (!parents.includes(folder.id)) {
-      endpoint += '&addParents=' + encodeURIComponent(folder.id)
+    if (!parents.includes(targetFolderId)) {
+      endpoint += '&addParents=' + encodeURIComponent(targetFolderId)
       if (parents.length) endpoint += '&removeParents=' + encodeURIComponent(parents.join(','))
     }
   } else {
@@ -164,7 +167,7 @@ export async function saveNoteToDrive(note, token, folder) {
   })
   return {
     driveId: result.id,
-    driveFolderId: folder.id,
+    driveFolderId: targetFolderId,
     driveUrl: result.webViewLink || '',
     driveModifiedAt: result.modifiedTime || new Date().toISOString()
   }
