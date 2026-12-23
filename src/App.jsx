@@ -166,7 +166,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('studyflow-drive-config', JSON.stringify(driveConfig)) }, [driveConfig])
   useEffect(() => { localStorage.setItem('studyflow-drive-folder', JSON.stringify(driveFolder)) }, [driveFolder])
   const storeDriveFolder = folder => {
-    storeDriveFolder(folder)
+    setDriveFolder(folder)
     setData(current => ({ ...current, driveFolder: folder }))
   }
 
