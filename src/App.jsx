@@ -155,6 +155,125 @@ export default function App() {
   const latestDataRef = useRef(data)
 
   useEffect(() => { latestDataRef.current = data }, [data])
+
+  const normalizeRemoteData = remote => ({
+    ...SEED,
+    ...remote,
+    projects: Array.isArray(remote.projects) && remote.projects.length ? remote.projects : DEFAULT_PROJECTS,
+    tasks: Array.isArray(remote.tasks) ? remote.tasks : [],
+    sessions: Array.isArray(remote.sessions) ? remote.sessions : [],
+    notes: Array.isArray(remote.notes) ? remote.notes : [],
+    subjects: Array.isArray(remote.subjects) ? remote.subjects : SEED.subjects,
+    siteActivity: remote.siteActivity && typeof remote.siteActivity === 'object' ? remote.siteActivity : {},
+    trackWebsiteTime: remote.trackWebsiteTime !== false
+  })
+
+  const connectGitHub = async () => {
+    const token = githubTokenDraft.trim()
+    if (!token) { setSyncMessage('Paste your fine-grained GitHub token first.'); return }
+    setSyncStatus('checking')
+    setSyncMessage('Checking access to KavanKumarpatel/study-tracker...')
+    try {
+      await validateRepositoryToken(token)
+      const remote = await loadStudyflowDatabase(token)
+      if (remote) {
+        setData(normalizeRemoteData(remote))
+        setSyncMessage('Existing GitHub database loaded.')
+      } else {
+        await syncStudyflowToGitHub(token, latestDataRef.current)
+        setSyncMessage('Created studyflow-data.json and added the active-time table to README.md.')
+      }
+      try { sessionStorage.setItem('studyflow-github-token', token) } catch {}
+      localStorage.removeItem(STORE_KEY)
+      setGithubToken(token)
+      setGithubReady(true)
+      setSyncStatus('saved')
+      setLastSyncedAt(new Date().toISOString())
+      setGithubTokenDraft('')
+    } catch (error) {
+      setSyncStatus('error')
+      setSyncMessage('GitHub connection failed: ' + error.message)
+    }
+  }
+
+  const disconnectGitHub = () => {
+    try { sessionStorage.removeItem('studyflow-github-token') } catch {}
+    setGithubToken('')
+    setGithubReady(false)
+    setSyncStatus('disconnected')
+    setSyncMessage('GitHub sync disconnected. Changes will not be stored remotely until you reconnect.')
+  }
+
+  const syncNow = async () => {
+    if (!githubToken || !githubReady) { setSyncMessage('Connect GitHub first.'); return }
+    if (syncBusyRef.current) { setSyncMessage('A sync is already running.'); return }
+    syncBusyRef.current = true
+    setSyncStatus('syncing')
+    setSyncMessage('Uploading JSON database and updating README.md...')
+    try {
+      await syncStudyflowToGitHub(githubToken, latestDataRef.current)
+      setSyncStatus('saved')
+      setLastSyncedAt(new Date().toISOString())
+      setSyncMessage('All StudyFlow data synced to GitHub successfully.')
+    } catch (error) {
+      setSyncStatus('error')
+      setSyncMessage('Sync failed: ' + error.message)
+    } finally {
+      syncBusyRef.current = false
+    }
+  }
+
+  useEffect(() => {
+    if (!githubToken || githubReady) return
+    let cancelled = false
+    setSyncStatus('loading')
+    ;(async () => {
+      try {
+        await validateRepositoryToken(githubToken)
+        const remote = await loadStudyflowDatabase(githubToken)
+        if (cancelled) return
+        if (remote) setData(normalizeRemoteData(remote))
+        else await syncStudyflowToGitHub(githubToken, latestDataRef.current)
+        if (cancelled) return
+        localStorage.removeItem(STORE_KEY)
+        setGithubReady(true)
+        setSyncStatus('saved')
+        setLastSyncedAt(new Date().toISOString())
+        setSyncMessage(remote ? 'Loaded your saved GitHub database.' : 'Created your GitHub JSON database.')
+      } catch (error) {
+        if (cancelled) return
+        setSyncStatus('error')
+        setSyncMessage('Could not load GitHub database: ' + error.message)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [githubToken, githubReady])
+
+  useEffect(() => {
+    if (!githubToken || !githubReady) return
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current)
+    const runAutoSync = async () => {
+      if (syncBusyRef.current) {
+        syncTimerRef.current = window.setTimeout(runAutoSync, 3000)
+        return
+      }
+      syncBusyRef.current = true
+      setSyncStatus('syncing')
+      try {
+        await syncStudyflowToGitHub(githubToken, latestDataRef.current)
+        setSyncStatus('saved')
+        setLastSyncedAt(new Date().toISOString())
+        setSyncMessage('All StudyFlow data is saved in GitHub.')
+      } catch (error) {
+        setSyncStatus('error')
+        setSyncMessage('Auto-sync failed: ' + error.message + '. Press Sync now to retry.')
+      } finally {
+        syncBusyRef.current = false
+      }
+    }
+    syncTimerRef.current = window.setTimeout(runAutoSync, 5000)
+    return () => { if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current) }
+  }, [data, githubToken, githubReady])
   useEffect(() => {
     if (!running) return
     const id = window.setInterval(() => setTimeLeft(v => Math.max(0, v - 1)), 1000)
