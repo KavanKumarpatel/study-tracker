@@ -195,7 +195,7 @@ export default function App() {
     const token = githubTokenDraft.trim()
     if (!token) { setSyncMessage('Paste your fine-grained GitHub token first.'); return }
     setSyncStatus('checking')
-    setSyncMessage('Checking access to KavanKumarpatel/study-tracker...')
+    setSyncMessage('Checking access to your private data repository...')
     try {
       await validateRepositoryToken(token)
       const remote = await loadStudyflowDatabase(token)
@@ -456,7 +456,7 @@ export default function App() {
         <section className="github-storage-card">
           <div className="github-storage-head">
             <div className="github-storage-icon"><Cloud size={19}/></div>
-            <div><h3>GitHub database connection</h3><p>Projects, tasks, notes, focus sessions and website time are stored in your repository.</p></div>
+            <div><h3>GitHub database connection</h3><p>Projects, tasks, notes, focus sessions and website time are stored in your private data repository.</p></div>
             <span className={'github-storage-badge ' + (syncStatus === 'saved' ? 'connected' : '')}>{syncStatus === 'saved' ? 'Connected' : syncStatus === 'syncing' ? 'Syncing' : syncStatus === 'error' ? 'Needs attention' : syncStatus === 'loading' || syncStatus === 'checking' ? 'Connecting' : 'Not connected'}</span>
           </div>
           <div className="github-storage-files"><span><FileText size={14}/> studyflow-data.json <b>Full database</b></span><span><BookOpen size={14}/> README.md <b>Daily time log</b></span></div>
@@ -468,7 +468,7 @@ export default function App() {
             <button className="button button-outline" disabled={!githubReady || syncStatus === 'syncing'} onClick={syncNow}><RefreshCw size={14}/> Sync now</button>
             {githubToken && <button className="button button-danger" onClick={disconnectGitHub}>Disconnect</button>}
           </div>
-          <p className="github-token-help">Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Fine-grained personal access token</a> for only <b>KavanKumarpatel/study-tracker</b>. Grant <b>Contents: Read and write</b>; Metadata read-only is the default. Do not grant access to other repositories. The token stays in this browser tab's session storage and is never committed to GitHub.</p>
+          <p className="github-token-help">Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Fine-grained personal access token</a> for only <b>KavanKumarpatel/study-tracker-data</b>. Select that private repository and grant <b>Contents: Read and write</b>; Metadata read-only is the default. Do not grant access to other repositories. The token stays in this browser tab's session storage and is never committed to GitHub.</p>
           {syncMessage && <p className={'github-sync-message ' + (syncStatus === 'error' ? 'error' : '')}>{syncMessage}{lastSyncedAt && syncStatus === 'saved' ? ' Last saved: ' + new Date(lastSyncedAt).toLocaleTimeString() : ''}</p>}
         </section>
         <div className="setting-row"><div><b>Daily focus goal</b><small>How many hours do you want to study each day?</small></div><select value={data.goal || 4} onChange={e => setData(d => ({ ...d, goal: Number(e.target.value) }))}>{[1,2,3,4,5,6,7,8,10,12].map(n => <option key={n} value={n}>{n} hours</option>)}</select></div>
