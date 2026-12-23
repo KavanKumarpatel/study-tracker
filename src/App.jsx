@@ -8,7 +8,7 @@ import {
   RotateCcw, Check, Trash2, Sun, Moon, ChevronRight, ChevronDown, ChevronUp,
   MoreHorizontal, X, Pencil, Flag, Circle, ListTodo, Zap, ArrowUpRight,
   CircleHelp, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, CheckCircle2,
-  FolderPlus, AlarmClock, CalendarCheck, Sparkles, GripVertical, Activity, NotebookPen
+  FolderPlus, AlarmClock, CalendarCheck, Sparkles, GripVertical, Activity, NotebookPen, Cloud, FileText, RefreshCw
 } from 'lucide-react'
 
 const STORE_KEY = 'studyflow-data'
