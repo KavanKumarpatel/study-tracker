@@ -194,7 +194,12 @@ export default function App() {
   }
   const saveTask = () => {
     if (!taskForm.title.trim()) return
-    const subs = taskForm.subtasks.split('\n').map(s => s.trim()).filter(Boolean).map((title, i) => ({ id: Date.now() + i, title, done: false }))
+    const existingTask = editingTaskId ? data.tasks.find(t => t.id === editingTaskId) : null
+    const oldSubs = new Map((existingTask?.subtasks || []).map(s => [s.title, s]))
+    const subs = taskForm.subtasks.split('\n').map(s => s.trim()).filter(Boolean).map((title, i) => {
+      const old = oldSubs.get(title)
+      return { id: old ? old.id : Date.now() + i, title, done: old ? old.done : false }
+    })
     const payload = { title: taskForm.title.trim(), details: taskForm.details.trim(), projectId: taskForm.projectId, subject: taskForm.subject, dueDate: taskForm.dueDate, priority: taskForm.priority, minutes: Math.max(5, Number(taskForm.minutes) || 30), subtasks: subs }
     if (editingTaskId) setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === editingTaskId ? { ...t, ...payload } : t) }))
     else setData(d => ({ ...d, tasks: [{ id: Date.now(), ...payload, status: 'Pending', date: todayKey(), createdAt: new Date().toISOString() }, ...d.tasks] }))
@@ -221,8 +226,10 @@ export default function App() {
     setPage('Projects'); setActiveProjectId(null); setModal(null); setNotice('Project deleted. Its tasks were moved to Inbox.')
   }
   const startFocus = task => {
-    if (task) { setSelectedTaskId(task.id); setSubjectForTimer(task.subject || 'General Studies') }
-    setTimeLeft(timerMode === 'Focus' ? 25 * 60 : timerMode === 'Short break' ? 5 * 60 : 15 * 60)
+    setSelectedTaskId(task ? task.id : null)
+    if (task) setSubjectForTimer(task.subject || 'General Studies')
+    setTimerMode('Focus')
+    setTimeLeft(25 * 60)
     setRunning(true); setPage('Focus')
   }
   const [timerSubject, setSubjectForTimer] = useState('Computer Science')
