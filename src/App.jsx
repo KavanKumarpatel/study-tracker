@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { loadStudyflowDatabase, syncStudyflowToGitHub, validateRepositoryToken } from './githubSync.js'
+import { authorizeGoogleDrive, chooseGoogleDriveFolder, createStudyFlowFolder, saveNoteToDrive, importNotesFromDrive, deleteNoteFromDrive } from './googleDriveSync.js'
 import NotesWorkspace from './NotesWorkspace.jsx'
 import WebsiteTimePage, { WebsiteTimeTracker } from './WebsiteTimePage.jsx'
 import {
@@ -151,11 +152,19 @@ export default function App() {
   const [syncStatus, setSyncStatus] = useState(() => { try { return sessionStorage.getItem('studyflow-github-token') ? 'loading' : 'disconnected' } catch { return 'disconnected' } })
   const [syncMessage, setSyncMessage] = useState('')
   const [lastSyncedAt, setLastSyncedAt] = useState('')
+  const [driveConfig, setDriveConfig] = useState(() => { try { return JSON.parse(localStorage.getItem('studyflow-drive-config') || '{}') } catch { return {} } })
+  const [driveFolder, setDriveFolder] = useState(() => { try { return JSON.parse(localStorage.getItem('studyflow-drive-folder') || 'null') } catch { return null } })
+  const [driveToken, setDriveToken] = useState('')
+  const [driveStatus, setDriveStatus] = useState('disconnected')
+  const [driveBusy, setDriveBusy] = useState(false)
+  const [driveMessage, setDriveMessage] = useState('')
   const syncTimerRef = useRef(null)
   const syncBusyRef = useRef(false)
   const latestDataRef = useRef(data)
 
   useEffect(() => { latestDataRef.current = data }, [data])
+  useEffect(() => { localStorage.setItem('studyflow-drive-config', JSON.stringify(driveConfig)) }, [driveConfig])
+  useEffect(() => { localStorage.setItem('studyflow-drive-folder', JSON.stringify(driveFolder)) }, [driveFolder])
 
   const normalizeRemoteData = remote => ({
     ...SEED,
