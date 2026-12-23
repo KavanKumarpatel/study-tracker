@@ -21,39 +21,21 @@ npm install
 npm run dev
 ```
 
-## Permanent data storage
+## Private study-data storage
 
-The single database file for the app is **`studyflow-data.json`**.
+This repository contains the public website code only. Personal notes, tasks, focus sessions and website-time totals should be stored in a separate **private** GitHub repository so they are not publicly readable.
 
-It stores projects, tasks, notes, focus sessions, settings and daily active-time totals. Once connected, StudyFlow automatically writes updates to this file on the `main` branch. Git history provides a version history of database changes.
+1. Create a private repository named **`study-tracker-data`** under your GitHub account.
+2. Turn on **Add a README file** so the new repository has a `main` branch.
+3. Create a [GitHub fine-grained personal access token](https://github.com/settings/personal-access-tokens/new).
+4. Give the token access to only **`study-tracker-data`**.
+5. Grant **Contents: Read and write**. Metadata read-only is sufficient.
+6. In StudyFlow, open **Settings → GitHub database connection**, paste the token, and select **Connect GitHub**.
 
-To enable sync in the website:
+StudyFlow automatically writes all app data to **`studyflow-data.json`** in the private data repository. The private repository's **`README.md`** receives a day-by-day website active-time summary. Changes are synced a few seconds after edits; you can also select **Sync now** in Settings.
 
-1. Create a [GitHub fine-grained personal access token](https://github.com/settings/personal-access-tokens/new).
-2. Set repository access to only **KavanKumarpatel/study-tracker**.
-3. Grant **Contents: Read and write**. Metadata read-only is sufficient.
-4. In StudyFlow, open **Settings → GitHub database connection**, paste the token, and select **Connect GitHub**.
-5. The token is kept only in the current browser session and is never written to this repository.
+The token is held only in the current browser session and is never committed to either repository. Reconnect after opening a new browser session. Do not paste the token into chat or commit it into code.
 
-Changes are automatically synced a few seconds after edits. You can also select **Sync now** in Settings. Reconnect GitHub after opening a new browser session.
-
-## Website active-time log
+## Website active-time tracking
 
 The **Website time** section tracks the StudyFlow tab only. Time is counted while the tab is visible and the user has interacted with the page recently. It pauses when the tab is hidden or idle. It does not monitor other websites, tabs or desktop applications.
-
-Daily totals are stored in `studyflow-data.json` and summarised below in this README.
-
-<!-- STUDYFLOW_TIME_LOG_START -->
-## StudyFlow website active-time log
-
-This table is updated automatically by StudyFlow when GitHub sync runs.
-
-| Date | Active time | Active seconds |
-| --- | ---: | ---: |
-| No activity recorded yet | 0m | 0 |
-
-<!-- STUDYFLOW_TIME_LOG_END -->
-
-## Notes
-
-Notes are stored in the same GitHub JSON database as tasks and projects. They can also be exported individually as Markdown files from the Notes workspace.
