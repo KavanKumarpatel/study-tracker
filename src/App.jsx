@@ -165,6 +165,10 @@ export default function App() {
   useEffect(() => { latestDataRef.current = data }, [data])
   useEffect(() => { localStorage.setItem('studyflow-drive-config', JSON.stringify(driveConfig)) }, [driveConfig])
   useEffect(() => { localStorage.setItem('studyflow-drive-folder', JSON.stringify(driveFolder)) }, [driveFolder])
+  const storeDriveFolder = folder => {
+    storeDriveFolder(folder)
+    setData(current => ({ ...current, driveFolder: folder }))
+  }
 
   useEffect(() => {
     if (driveConfig.clientId) prepareGoogleDrive().catch(error => setDriveMessage(error.message))
@@ -185,7 +189,7 @@ export default function App() {
       let folder = driveFolder
       if (!folder?.id) {
         folder = await createStudyFlowFolder(token)
-        setDriveFolder(folder)
+        storeDriveFolder(folder)
         setDriveMessage('Google Drive connected. Created a StudyFlow Notes folder in My Drive.')
       } else {
         setDriveMessage('Google Drive connected. Notes will sync to ' + folder.name + '.')
@@ -206,7 +210,7 @@ export default function App() {
   }
 
   const useDriveRoot = () => {
-    setDriveFolder({ id: 'root', name: 'My Drive (root)', url: 'https://drive.google.com/drive/my-drive' })
+    storeDriveFolder({ id: 'root', name: 'My Drive (root)', url: 'https://drive.google.com/drive/my-drive' })
     setDriveMessage('New and updated notes will be saved directly in My Drive.')
     setDriveStatus('connected')
   }
@@ -221,7 +225,7 @@ export default function App() {
     try {
       const folder = await chooseGoogleDriveFolder(driveToken, driveConfig.apiKey, driveConfig.projectNumber)
       if (folder) {
-        setDriveFolder(folder)
+        storeDriveFolder(folder)
         setDriveMessage('Selected ' + folder.name + '. New and updated notes will use this folder.')
         setDriveStatus('connected')
       } else setDriveMessage('Folder selection cancelled.')
@@ -323,7 +327,8 @@ export default function App() {
     notes: Array.isArray(remote.notes) ? remote.notes : [],
     subjects: Array.isArray(remote.subjects) ? remote.subjects : SEED.subjects,
     siteActivity: remote.siteActivity && typeof remote.siteActivity === 'object' ? remote.siteActivity : {},
-    trackWebsiteTime: remote.trackWebsiteTime !== false
+    trackWebsiteTime: remote.trackWebsiteTime !== false,
+    driveFolder: remote.driveFolder || null
   })
 
   const mergeLegacyData = remote => {
@@ -360,6 +365,7 @@ export default function App() {
       if (remote) {
         const loaded = hasLegacyData ? mergeLegacyData(remote) : normalizeRemoteData(remote)
         setData(loaded)
+        if (loaded.driveFolder?.id) setDriveFolder(loaded.driveFolder)
         if (hasLegacyData) await syncStudyflowToGitHub(token, loaded)
         setSyncMessage(hasLegacyData ? 'GitHub database merged with your existing browser data.' : 'Existing GitHub database loaded.')
       } else {
@@ -416,8 +422,11 @@ export default function App() {
         await validateRepositoryToken(githubToken)
         const remote = await loadStudyflowDatabase(githubToken)
         if (cancelled) return
-        if (remote) setData(normalizeRemoteData(remote))
-        else await syncStudyflowToGitHub(githubToken, latestDataRef.current)
+        if (remote) {
+          const loaded = normalizeRemoteData(remote)
+          setData(loaded)
+          if (loaded.driveFolder?.id) setDriveFolder(loaded.driveFolder)
+        } else await syncStudyflowToGitHub(githubToken, latestDataRef.current)
         if (cancelled) return
         localStorage.removeItem(STORE_KEY)
         localStorage.removeItem('studyflow-site-activity')
