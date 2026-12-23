@@ -1,5 +1,5 @@
 const OWNER = 'KavanKumarpatel'
-const REPO = 'study-tracker'
+const REPO = 'study-tracker-data'
 const BRANCH = 'main'
 const API = 'https://api.github.com'
 const DATABASE_PATH = 'studyflow-data.json'
