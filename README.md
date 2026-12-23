@@ -46,7 +46,7 @@ No backend or account is required. Tasks, preferences and sessions are stored lo
   1. Enable Google Drive API and Google Picker API.
   2. Create a Web application OAuth Client ID and an API key.
   3. Add `https://kavankumarpatel.github.io` as an authorized JavaScript origin.
-  4. Restrict the API key to this website and the Picker API.
+  4. For website restrictions, allow both `https://kavankumarpatel.github.io/*` and `https://docs.google.com/*`. Under API restrictions, allow both Google Picker API and Google Drive API.
   5. During OAuth testing, add your Google account as a test user.
   6. Enter the Client ID, API key and project number in StudyFlow, then connect Google Drive.
 - StudyFlow requests the narrower `drive.file` scope. It saves notes in the default `StudyFlow Notes` folder or a folder you explicitly choose in Google Picker. It does not request unrestricted access to the entire Drive.
