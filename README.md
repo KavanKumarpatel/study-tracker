@@ -1,6 +1,6 @@
 # StudyFlow — Personal Study Tracker
 
-A responsive React + Vite study workspace for organising projects, tasks, focus sessions, notes and active website time.
+A responsive React + Vite study workspace for organising projects, tasks, focus sessions, notes and study analytics.
 
 ## Features
 
@@ -8,8 +8,8 @@ A responsive React + Vite study workspace for organising projects, tasks, focus 
 - Task details, priorities, due dates, estimated time and checklists.
 - Focus timer with 25-minute focus, 5-minute short break and 15-minute long break.
 - Notes workspace with Markdown editing, categories, tags and search.
-- Website active-time tracking while the StudyFlow tab is visible and recently active.
-- Weekly activity charts, study streaks, exam countdown and daily goals.
+- Weekly focus charts, project-wise time investment, study streaks, exam countdown and daily goals.
+- Custom dark and light themes with user-defined colors, presets, preview and Apply / Discard controls.
 - Responsive dark and light themes.
 
 ## Run locally
@@ -23,7 +23,7 @@ npm run dev
 
 ## Private study-data storage
 
-This repository contains the public website code only. Personal notes, tasks, focus sessions and website-time totals should be stored in a separate **private** GitHub repository so they are not publicly readable.
+This repository contains the public website code only. Personal notes, tasks and focus sessions should be stored in a separate **private** GitHub repository so they are not publicly readable.
 
 1. Create a private repository named **`study-tracker-data`** under your GitHub account.
 2. Turn on **Add a README file** so the new repository has a `main` branch.
@@ -32,29 +32,9 @@ This repository contains the public website code only. Personal notes, tasks, fo
 5. Grant **Contents: Read and write**. Metadata read-only is sufficient.
 6. In StudyFlow, open **Settings → GitHub database connection**, paste the token, and select **Connect GitHub**.
 
-StudyFlow automatically writes all app data to **`studyflow-data.json`** in the private data repository. The private repository's **`README.md`** receives a day-by-day website active-time summary. Changes are synced a few seconds after edits; you can also select **Sync now** in Settings.
+StudyFlow automatically writes all app data to **`studyflow-data.json`** in the private data repository. The private repository's **`README.md`** receives a date-wise project focus-time summary. Changes are synced a few seconds after edits; you can also select **Sync now** in Settings.
 
 The token is held only in the current browser session and is never committed to either repository. Reconnect after opening a new browser session. Do not paste the token into chat or commit it into code.
-
-## Browser website-time tracking
-
-StudyFlow includes a separate **Manifest V3 browser extension** in `browser-extension/` for Microsoft Edge and Chromium-based browsers. It records active time for the foreground HTTP/HTTPS tab while the browser window is focused and the computer is not idle.
-
-The extension is **paused by default**; turn it on from the StudyFlow Website time page or its toolbar popup after installation. It stores **hostname + date + active seconds only**. It does not store page paths, query strings, page titles, page contents, passwords, or form data. It excludes the StudyFlow host itself. The browser's `tabs` permission is required to read the active tab URL, and the `idle` permission is used to pause timing when the computer is idle or locked.
-
-### Install in Microsoft Edge
-
-1. Download this repository as a ZIP and extract it.
-2. Open `edge://extensions` and enable **Developer mode**.
-3. Select **Load unpacked**.
-4. Choose the extracted `browser-extension` folder (the folder containing `manifest.json`).
-5. Open StudyFlow → **Website time** and select **Refresh**. The extension sends its date-wise hostname totals to the app.
-6. When the private GitHub database is connected, the imported browser activity is saved with the rest of your StudyFlow data.
-
-For Chrome, use `chrome://extensions` and follow the same **Developer mode → Load unpacked** steps. Install the extension separately in each browser profile you want to track.
-
-The extension tracks browser websites only. It does not monitor Windows desktop applications, other browsers where it is not installed, or private/incognito windows unless the browser explicitly allows the extension there.
-
 
 ## Google Drive notes sync
 

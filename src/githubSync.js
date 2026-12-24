@@ -87,42 +87,55 @@ export async function loadStudyflowDatabase(token) {
   }
   return data
 }
-function formatDuration(seconds) {
-  const minutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60)
-  const hours = Math.floor(minutes / 60)
-  const remaining = minutes % 60
+function formatDuration(minutes) {
+  const value = Math.max(0, Math.floor(Number(minutes) || 0))
+  const hours = Math.floor(value / 60)
+  const remaining = value % 60
   if (hours && remaining) return hours + 'h ' + remaining + 'm'
   if (hours) return hours + 'h'
-  return remaining + 'm'
+  return value + 'm'
 }
-function buildActivityBlock(activity = {}) {
-  const rows = Object.entries(activity)
-    .filter(([date, seconds]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number(seconds) > 0)
+function buildProjectFocusBlock(sessions = [], projects = []) {
+  const projectNames = new Map((projects || []).map(project => [project.id, project.name]))
+  const totals = new Map()
+  ;(sessions || []).forEach(session => {
+    if (session.mode && session.mode !== 'Focus') return
+    const date = session.date
+    const minutes = Math.max(0, Number(session.minutes) || 0)
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date || '') || !minutes) return
+    const project = projectNames.get(session.projectId) || 'Unassigned'
+    const key = date + '|' + project
+    totals.set(key, (totals.get(key) || 0) + minutes)
+  })
+  const rows = Array.from(totals.entries())
     .sort(([a], [b]) => b.localeCompare(a))
-    .map(([date, seconds]) => '| ' + date + ' | ' + formatDuration(seconds) + ' | ' + Math.floor(Number(seconds)) + ' |')
+    .map(([key, minutes]) => {
+      const [date, project] = key.split('|')
+      return '| ' + date + ' | ' + project.replace(/\\|/g, '/') + ' | ' + formatDuration(minutes) + ' | ' + minutes + ' |'
+    })
   return [
     START_MARKER,
-    '## StudyFlow website active-time log',
+    '## StudyFlow project focus-time log',
     '',
-    'This table is updated automatically by StudyFlow when GitHub sync runs.',
-    'Time is counted only while the StudyFlow tab is visible and recently active; it is not system-wide screen time.',
+    'This table is updated automatically when StudyFlow syncs to your private GitHub database.',
+    'Only saved Focus sessions are counted. Short and long breaks are excluded.',
     '',
-    '| Date | Active time | Active seconds |',
-    '| --- | ---: | ---: |',
-    ...(rows.length ? rows : ['| No activity recorded yet | 0m | 0 |']),
+    '| Date | Project | Focus time | Focus minutes |',
+    '| --- | --- | ---: | ---: |',
+    ...(rows.length ? rows : ['| No focus sessions recorded yet | — | 0m | 0 |']),
     '',
     '_Last synchronised: ' + new Date().toISOString() + '_',
     END_MARKER
-  ].join('\n')
+  ].join('\\n')
 }
-function withActivityBlock(readme, activity) {
-  const block = buildActivityBlock(activity)
+function withFocusBlock(readme, sessions, projects) {
+  const block = buildProjectFocusBlock(sessions, projects)
   const start = readme.indexOf(START_MARKER)
   const end = readme.indexOf(END_MARKER)
   if (start >= 0 && end >= start) {
     return readme.slice(0, start) + block + readme.slice(end + END_MARKER.length)
   }
-  return readme.replace(/\s*$/, '') + '\n\n' + block + '\n'
+  return readme.replace(/\\s*$/, '') + '\\n\\n' + block + '\\n'
 }
 export async function syncStudyflowToGitHub(token, appData) {
   const safeData = {
@@ -135,17 +148,15 @@ export async function syncStudyflowToGitHub(token, appData) {
     subjects: appData.subjects || [],
     goal: appData.goal || 4,
     examDate: appData.examDate || '',
-    siteActivity: appData.siteActivity || {},
-    trackWebsiteTime: appData.trackWebsiteTime !== false,
     driveFolder: appData.driveFolder || null
   }
   const json = JSON.stringify(safeData, null, 2) + '\n'
   const databaseResult = await putFile(DATABASE_PATH, json, token, 'Sync StudyFlow database')
   const readme = await getFile(README_PATH, token)
   if (!readme) throw new Error('README.md was not found in the repository.')
-  const updatedReadme = withActivityBlock(readme.content, safeData.siteActivity)
+  const updatedReadme = withFocusBlock(readme.content, safeData.sessions, safeData.projects)
   if (updatedReadme !== readme.content) {
-    await putFile(README_PATH, updatedReadme, token, 'Update StudyFlow website active-time log')
+    await putFile(README_PATH, updatedReadme, token, 'Update StudyFlow project focus-time log')
   }
   return { databaseSha: databaseResult.content?.sha || null, syncedAt: new Date().toISOString() }
 }

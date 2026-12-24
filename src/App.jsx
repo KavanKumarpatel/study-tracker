@@ -2,14 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { loadStudyflowDatabase, syncStudyflowToGitHub, validateRepositoryToken } from './githubSync.js'
 import { prepareGoogleDrive, authorizeGoogleDrive, chooseGoogleDriveFolder, createStudyFlowFolder, saveNoteToDrive, importNotesFromDrive, deleteNoteFromDrive } from './googleDriveSync.js'
 import NotesWorkspace from './NotesWorkspace.jsx'
-import WebsiteTimePage from './WebsiteTimePage.jsx'
 import {
   LayoutDashboard, Inbox, CalendarDays, CalendarClock, FolderKanban, Plus, Search,
   Timer, BarChart3, Settings, BookOpen, Flame, Clock3, Target, Play, Pause,
   RotateCcw, Check, Trash2, Sun, Moon, ChevronRight, ChevronDown, ChevronUp,
   MoreHorizontal, X, Pencil, Flag, Circle, ListTodo, Zap, ArrowUpRight,
   CircleHelp, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, CheckCircle2,
-  FolderPlus, AlarmClock, CalendarCheck, Sparkles, GripVertical, Activity, NotebookPen, Cloud, FileText, RefreshCw
+  FolderPlus, AlarmClock, CalendarCheck, Sparkles, GripVertical, NotebookPen, Cloud, FileText, RefreshCw
 } from 'lucide-react'
 
 const STORE_KEY = 'studyflow-data'
@@ -89,7 +88,6 @@ const SEED = {
 function readStore() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}')
-    const legacyActivity = JSON.parse(localStorage.getItem('studyflow-site-activity') || '{}')
     const projects = Array.isArray(saved.projects) && saved.projects.length ? saved.projects : DEFAULT_PROJECTS
     const tasks = (Array.isArray(saved.tasks) ? saved.tasks : SEED.tasks).map(t => ({
       ...t,
@@ -102,9 +100,7 @@ function readStore() {
     }))
     return { ...SEED, ...saved, projects, tasks, sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
       notes: Array.isArray(saved.notes) ? saved.notes : [],
-      siteActivity: { ...legacyActivity, ...(saved.siteActivity && typeof saved.siteActivity === 'object' ? saved.siteActivity : {}) },
-      browserSiteActivity: saved.browserSiteActivity && typeof saved.browserSiteActivity === 'object' ? saved.browserSiteActivity : {},
-      trackWebsiteTime: saved.trackWebsiteTime !== false }
+      driveFolder: saved.driveFolder || null }
   } catch {
     return { ...SEED, projects: DEFAULT_PROJECTS, tasks: SEED.tasks, sessions: [] }
   }
@@ -235,7 +231,6 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [taskFilter, setTaskFilter] = useState('All')
   const [taskSort, setTaskSort] = useState('due')
-  const [projectTimeRange, setProjectTimeRange] = useState('all')
   const [boardView, setBoardView] = useState(false)
   const [modal, setModal] = useState(null)
   const [editingTaskId, setEditingTaskId] = useState(null)
@@ -428,8 +423,6 @@ export default function App() {
     sessions: Array.isArray(remote.sessions) ? remote.sessions : [],
     notes: Array.isArray(remote.notes) ? remote.notes : [],
     subjects: Array.isArray(remote.subjects) ? remote.subjects : SEED.subjects,
-    siteActivity: remote.siteActivity && typeof remote.siteActivity === 'object' ? remote.siteActivity : {},
-    trackWebsiteTime: remote.trackWebsiteTime !== false,
     driveFolder: remote.driveFolder || null
   })
 
@@ -441,17 +434,12 @@ export default function App() {
       return Array.from(map.values())
     }
     const remoteData = normalizeRemoteData(remote)
-    const activity = { ...(remoteData.siteActivity || {}) }
-    Object.entries(local.siteActivity || {}).forEach(([day, seconds]) => {
-      activity[day] = Math.max(Number(activity[day] || 0), Number(seconds || 0))
-    })
     return {
       ...remoteData,
       projects: mergedRecords(remoteData.projects, local.projects),
       tasks: mergedRecords(remoteData.tasks, local.tasks),
       sessions: mergedRecords(remoteData.sessions, local.sessions),
-      notes: mergedRecords(remoteData.notes, local.notes),
-      siteActivity: activity
+      notes: mergedRecords(remoteData.notes, local.notes)
     }
   }
 
@@ -463,7 +451,7 @@ export default function App() {
     try {
       await validateRepositoryToken(token)
       const remote = await loadStudyflowDatabase(token)
-      const hasLegacyData = !!localStorage.getItem(STORE_KEY) || !!localStorage.getItem('studyflow-site-activity')
+      const hasLegacyData = !!localStorage.getItem(STORE_KEY)
       if (remote) {
         const loaded = hasLegacyData ? mergeLegacyData(remote) : normalizeRemoteData(remote)
         setData(loaded)
@@ -472,11 +460,10 @@ export default function App() {
         setSyncMessage(hasLegacyData ? 'GitHub database merged with your existing browser data.' : 'Existing GitHub database loaded.')
       } else {
         await syncStudyflowToGitHub(token, latestDataRef.current)
-        setSyncMessage('Created studyflow-data.json and added the active-time table to README.md.')
+        setSyncMessage('Created studyflow-data.json and added the project focus log to README.md.')
       }
       try { sessionStorage.setItem('studyflow-github-token', token) } catch {}
       localStorage.removeItem(STORE_KEY)
-      localStorage.removeItem('studyflow-site-activity')
       setGithubToken(token)
       setGithubReady(true)
       setSyncStatus('saved')
@@ -593,9 +580,10 @@ export default function App() {
     return { date: k, label: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d), value: focusSessions.filter(s => s.date === k).reduce((n, s) => n + s.minutes, 0) }
   })
   const maxDay = Math.max(60, ...last7.map(d => d.value))
+  const [projectTimeRange, setProjectTimeRange] = useState('all')
   const projectTimeStart = projectTimeRange === '7d' ? addDays(today, -6) : projectTimeRange === '30d' ? addDays(today, -29) : ''
   const projectTimeSessions = focusSessions.filter(session => projectTimeRange === 'all' || (session.date && session.date >= projectTimeStart && session.date <= today))
-  const projectTimeStats = projects.map(project => ({
+  const projectTimeStats = projects.filter(project => !project.isDefault).map(project => ({
     id: project.id, name: project.name, color: project.color || '#8192a8',
     minutes: projectTimeSessions.filter(session => session.projectId === project.id).reduce((sum, session) => sum + (Number(session.minutes) || 0), 0)
   })).filter(project => project.minutes > 0).sort((a, b) => b.minutes - a.minutes)
@@ -691,17 +679,17 @@ export default function App() {
   })()
   const menu = [
     { label: 'WORKSPACE', items: [['Overview', LayoutDashboard], ['Inbox', Inbox], ['Today', CalendarCheck], ['Upcoming', CalendarClock], ['Completed', CheckCircle2]] },
-    { label: 'TRACK', items: [['Focus', Timer], ['Website time', Activity], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban]] }
+    { label: 'TRACK', items: [['Focus', Timer], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban]] }
   ]
-  const pageTitle = page === 'Project' && activeProject ? activeProject.name : page === 'Focus' ? 'Focus timer' : page === 'Overview' ? 'Your study space' : page === 'Website time' ? 'Website activity' : page
-  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : page === 'Website time' ? 'See active time across websites in your browser.' : 'Choose your next small step.'
+  const pageTitle = page === 'Project' && activeProject ? activeProject.name : page === 'Focus' ? 'Focus timer' : page === 'Overview' ? 'Your study space' : page
+  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : 'Choose your next small step.'
   const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={focusSessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
 
   return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')} style={themeStyle}>
     <aside className="sidebar">
       <div className="brand-row"><div className="brand-mark"><BookOpen size={20} /></div><div className="brand-copy"><b>StudyFlow</b><small>STUDY WORKSPACE</small></div><IconButton title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)} className="collapse-control"><PanelLeftClose size={16} /></IconButton></div>
       <button className="quick-add" onClick={() => openTaskModal()}><Plus size={17} /><span>Quick add task</span><kbd>N</kbd></button>
-      {menu.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-item ' + (page === name ? 'active' : '')} title={name} aria-label={name} onClick={() => setPageTo(name)}><Icon size={17} /><span>{name}</span>{name === 'Inbox' && <em>{activeCount}</em>}{name === 'Today' && <em>{data.tasks.filter(t => t.status !== 'Completed' && t.dueDate === today).length}</em>}</button>)}</div>)}
+      {menu.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-item ' + (page === name ? 'active' : '')} onClick={() => setPageTo(name)}><Icon size={17} /><span>{name}</span>{name === 'Inbox' && <em>{activeCount}</em>}{name === 'Today' && <em>{data.tasks.filter(t => t.status !== 'Completed' && t.dueDate === today).length}</em>}</button>)}</div>)}
       <div className="project-nav-head"><span>MY PROJECTS</span><IconButton title="Create project" onClick={() => openProjectModal()}><Plus size={16} /></IconButton></div>
       <div className="project-nav-list">{projects.filter(p => !p.isDefault).map(p => <button key={p.id} className={'project-nav-item ' + (page === 'Project' && activeProjectId === p.id ? 'active' : '')} onClick={() => setPageTo('Project', p.id)}><i style={{ background: p.color }} /><span>{p.name}</span><em>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'Completed').length}</em></button>)}</div>
       <div className="sidebar-bottom">
@@ -750,32 +738,31 @@ export default function App() {
         onSaveNoteToDrive={saveNoteToGoogleDrive}
         onDeleteNoteFromDrive={removeNoteFromGoogleDrive}
       />}
-      {page === 'Website time' && <WebsiteTimePage activity={data.browserSiteActivity || {}} onImportActivity={daily => setData(current => ({ ...current, browserSiteActivity: daily }))} />}
       {page === 'Analytics' && <div className="page-content"><section className="stats-grid"><StatCard icon={Clock3} label="TOTAL FOCUS TIME" value={durationLabel(totalMinutes)} detail="Across recorded sessions" tone="blue" /><StatCard icon={CheckCircle2} label="COMPLETED TASKS" value={completedCount} detail="Across all projects" tone="green" /><StatCard icon={Flame} label="CURRENT STREAK" value={streak + ' days'} detail="Consecutive active days" tone="orange" /><StatCard icon={Target} label="DAILY GOAL" value={(data.goal || 4) + 'h'} detail="Your daily target" tone="purple" /></section><div className="overview-grid analytics-grid"><section className="surface activity-panel"><div className="section-heading"><div><h3>Weekly study report</h3><p>Minutes focused each day</p></div></div><div className="weekly-chart analytics-chart">{last7.map((d, i) => <div className="chart-day" key={d.date}><div className="chart-bar-track"><div className={'chart-bar ' + (i === 6 ? 'current' : '')} style={{ height: Math.max(3, d.value / maxDay * 100) + '%' }} /><small>{d.value}m</small></div><small>{d.label}</small></div>)}</div></section><section className="surface project-investment-card">
           <div className="section-heading project-investment-heading">
-            <div><h3>Time invested by project</h3><p>Recorded focus sessions, grouped by project</p></div>
+            <div><h3>Time invested by project</h3><p>Focus sessions assigned to each project</p></div>
             <select aria-label="Project time range" value={projectTimeRange} onChange={e => setProjectTimeRange(e.target.value)}>
               <option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="all">All time</option>
             </select>
           </div>
           <div className="project-investment-summary"><strong>{durationLabel(projectTimeTotal)}</strong><span>total focus time</span><i /> <b>{projectTimeStats.length}</b><span>projects with recorded time</span></div>
-          {projectTimeStats.length ? <div className="project-investment-chart" role="img" aria-label="Horizontal bar chart showing focus time invested in each project">
+          {projectTimeStats.length ? <div className="project-investment-chart" aria-label="Focus time invested by project">
             {projectTimeStats.map(project => <div className="project-investment-row" key={project.id}>
               <div className="project-investment-label"><span><i style={{ background: project.color }} />{project.name}</span><b>{durationLabel(project.minutes)}</b></div>
               <div className="project-investment-track"><i style={{ width: (project.minutes / maxProjectMinutes * 100) + '%', background: project.color }} /></div>
               <small>{Math.round(project.minutes / projectTimeTotal * 100)}% of tracked focus time</small>
             </div>)}
-          </div> : <div className="project-investment-empty"><Clock3 size={24}/><b>No project time recorded in this period</b><span>Start a Focus session, choose a task linked to a project, then save the session. Your time will appear here.</span><button className="button button-outline" onClick={() => setPageTo('Focus')}>Open Focus timer</button></div>}
+          </div> : <div className="project-investment-empty"><Clock3 size={24}/><b>No project time recorded in this period</b><span>Start a Focus session, select a task linked to a project, then save the session. Your time will appear here.</span><button className="button button-outline" onClick={() => setPageTo('Focus')}>Open Focus timer</button></div>}
         </section></div></div>}
       {page === 'Settings' && <div className="page-content"><section className="surface settings-card">
         <div className="section-heading"><div><h3>Study preferences</h3><p>Set up the workspace around your goals.</p></div></div>
         <section className="github-storage-card">
           <div className="github-storage-head">
             <div className="github-storage-icon"><Cloud size={19}/></div>
-            <div><h3>GitHub database connection</h3><p>Projects, tasks, notes, focus sessions and website time are stored in your private data repository.</p></div>
+            <div><h3>GitHub database connection</h3><p>Projects, tasks, notes and focus sessions are stored in your private data repository.</p></div>
             <span className={'github-storage-badge ' + (syncStatus === 'saved' ? 'connected' : '')}>{syncStatus === 'saved' ? 'Connected' : syncStatus === 'syncing' ? 'Syncing' : syncStatus === 'error' ? 'Needs attention' : syncStatus === 'loading' || syncStatus === 'checking' ? 'Connecting' : 'Not connected'}</span>
           </div>
-          <div className="github-storage-files"><span><FileText size={14}/> studyflow-data.json <b>Full database</b></span><span><BookOpen size={14}/> README.md <b>Daily time log</b></span></div>
+          <div className="github-storage-files"><span><FileText size={14}/> studyflow-data.json <b>Full database</b></span><span><BookOpen size={14}/> README.md <b>Project focus log</b></span></div>
           <label className="github-token-field">Fine-grained GitHub token
             <input type="password" autoComplete="off" value={githubTokenDraft} onChange={e => setGithubTokenDraft(e.target.value)} placeholder={githubToken ? 'Connected for this browser tab; paste a replacement if needed' : 'Paste your GitHub token here (do not share it in chat)'} />
           </label>
@@ -792,7 +779,7 @@ export default function App() {
         <div className="setting-row"><div><b>Appearance</b><small>Switch between dark and light workspace.</small></div><button className="button button-outline" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</button></div>
         <section className="theme-customizer">
           <div className="theme-customizer-heading">
-            <div><span className="theme-kicker">PERSONALIZE WORKSPACE</span><h3>Theme Customizer</h3><p>Change the colors below, preview your palette, then select Apply Theme to update the workspace.</p></div>
+            <div><span className="theme-kicker">PERSONALIZE WORKSPACE</span><h3>Theme Customizer</h3><p>Choose your colors, review the preview, then select Apply Theme. Unapplied edits will not change your workspace.</p></div>
             <button className="button button-outline theme-reset" onClick={resetThemeColors}>Reset {theme} colors</button>
           </div>
           <div className="theme-mode-note"><span className={'theme-mode-dot ' + theme} /> Editing <b>{theme === 'dark' ? 'Dark theme' : 'Light theme'}</b>. Each mode keeps its own color settings.</div>
@@ -808,7 +795,7 @@ export default function App() {
             </label>)}
           </div>
           <div className="theme-preview" style={{ background: draftThemeColors.surfaceAlt, borderColor: draftThemeColors.border }}>
-            <div className="theme-preview-copy"><span style={{ color: draftThemeColors.accent }}>PALETTE PREVIEW</span><b style={{ color: draftThemeColors.text }}>Your StudyFlow colors</b><small style={{ color: draftThemeColors.muted }}>This preview changes before the rest of the workspace.</small></div>
+            <div className="theme-preview-copy"><span style={{ color: draftThemeColors.accent }}>PALETTE PREVIEW</span><b style={{ color: draftThemeColors.text }}>Your StudyFlow colors</b><small style={{ color: draftThemeColors.muted }}>The workspace changes only after Apply Theme.</small></div>
             <div className="theme-preview-samples"><button className="theme-preview-primary" style={{ background: draftThemeColors.primary }}>Primary</button><button className="theme-preview-secondary" style={{ background: draftThemeColors.secondary }}>Secondary</button><span className="theme-preview-chip" style={{ color: draftThemeColors.accent, background: draftThemeColors.surface }}>Accent</span></div>
           </div>
           <div className="theme-apply-row">
@@ -819,7 +806,7 @@ export default function App() {
             </div>
           </div>
         </section>
-        <div className="setting-row"><div><b>Study data</b><small>Clear all projects, tasks, notes and sessions from the GitHub JSON database.</small></div><button className="button button-danger" onClick={() => { if (window.confirm('Clear all tasks, projects, notes and study sessions from GitHub?')) { setData({ ...SEED, projects: DEFAULT_PROJECTS, sessions: [], tasks: [], notes: [], siteActivity: {} }); setNotice('Workspace database cleared. GitHub will be updated automatically.') } }}>Clear workspace</button></div>
+        <div className="setting-row"><div><b>Study data</b><small>Clear all projects, tasks, notes and sessions from the GitHub JSON database.</small></div><button className="button button-danger" onClick={() => { if (window.confirm('Clear all tasks, projects, notes and study sessions from GitHub?')) { setData({ ...SEED, projects: DEFAULT_PROJECTS, sessions: [], tasks: [], notes: [] }); setNotice('Workspace database cleared. GitHub will be updated automatically.') } }}>Clear workspace</button></div>
         <div className="privacy-callout"><CheckCircle2 size={16} /> GitHub is the permanent database. Browser storage is used only for one-time migration and the short-lived session token.</div>
       </section></div>}
       <footer className="app-footer">StudyFlow <span>·</span> Consistency over intensity</footer>
