@@ -657,7 +657,7 @@ export default function App() {
   })()
   const menu = [
     { label: 'WORKSPACE', items: [['Overview', LayoutDashboard], ['Inbox', Inbox], ['Today', CalendarCheck], ['Upcoming', CalendarClock], ['Completed', CheckCircle2]] },
-    { label: 'TRACK', items: [['Focus', Timer], ['Website time', Activity], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban]] }
+    { label: 'TRACK', items: [['Focus', Timer], ['Website time', Activity], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban], ['Settings', Settings]] }
   ]
   const pageTitle = page === 'Project' && activeProject ? activeProject.name : page === 'Focus' ? 'Focus timer' : page === 'Overview' ? 'Your study space' : page === 'Website time' ? 'Website activity' : page
   const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : page === 'Website time' ? 'Understand your active time in StudyFlow.' : 'Choose your next small step.'
