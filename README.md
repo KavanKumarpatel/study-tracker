@@ -36,9 +36,24 @@ StudyFlow automatically writes all app data to **`studyflow-data.json`** in the 
 
 The token is held only in the current browser session and is never committed to either repository. Reconnect after opening a new browser session. Do not paste the token into chat or commit it into code.
 
-## Website active-time tracking
+## Browser website-time tracking
 
-The **Website time** section tracks the StudyFlow tab only. Time is counted while the tab is visible and the user has interacted with the page recently. It pauses when the tab is hidden or idle. It does not monitor other websites, tabs or desktop applications.
+StudyFlow includes a separate **Manifest V3 browser extension** in `browser-extension/` for Microsoft Edge and Chromium-based browsers. It records active time for the foreground HTTP/HTTPS tab while the browser window is focused and the computer is not idle.
+
+The extension stores **hostname + date + active seconds only**. It does not store page paths, query strings, page titles, page contents, passwords, or form data. It excludes the StudyFlow host itself. The browser's `tabs` permission is required to read the active tab URL, and the `idle` permission is used to pause timing when the computer is idle or locked.
+
+### Install in Microsoft Edge
+
+1. Download this repository as a ZIP and extract it.
+2. Open `edge://extensions` and enable **Developer mode**.
+3. Select **Load unpacked**.
+4. Choose the extracted `browser-extension` folder (the folder containing `manifest.json`).
+5. Open StudyFlow → **Website time** and select **Refresh**. The extension sends its date-wise hostname totals to the app.
+6. When the private GitHub database is connected, the imported browser activity is saved with the rest of your StudyFlow data.
+
+For Chrome, use `chrome://extensions` and follow the same **Developer mode → Load unpacked** steps. Install the extension separately in each browser profile you want to track.
+
+The extension tracks browser websites only. It does not monitor Windows desktop applications, other browsers where it is not installed, or private/incognito windows unless the browser explicitly allows the extension there.
 
 
 ## Google Drive notes sync

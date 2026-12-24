@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { loadStudyflowDatabase, syncStudyflowToGitHub, validateRepositoryToken } from './githubSync.js'
 import { prepareGoogleDrive, authorizeGoogleDrive, chooseGoogleDriveFolder, createStudyFlowFolder, saveNoteToDrive, importNotesFromDrive, deleteNoteFromDrive } from './googleDriveSync.js'
 import NotesWorkspace from './NotesWorkspace.jsx'
-import WebsiteTimePage, { WebsiteTimeTracker } from './WebsiteTimePage.jsx'
+import WebsiteTimePage from './WebsiteTimePage.jsx'
 import {
   LayoutDashboard, Inbox, CalendarDays, CalendarClock, FolderKanban, Plus, Search,
   Timer, BarChart3, Settings, BookOpen, Flame, Clock3, Target, Play, Pause,
@@ -103,6 +103,7 @@ function readStore() {
     return { ...SEED, ...saved, projects, tasks, sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
       notes: Array.isArray(saved.notes) ? saved.notes : [],
       siteActivity: { ...legacyActivity, ...(saved.siteActivity && typeof saved.siteActivity === 'object' ? saved.siteActivity : {}) },
+      browserSiteActivity: saved.browserSiteActivity && typeof saved.browserSiteActivity === 'object' ? saved.browserSiteActivity : {},
       trackWebsiteTime: saved.trackWebsiteTime !== false }
   } catch {
     return { ...SEED, projects: DEFAULT_PROJECTS, tasks: SEED.tasks, sessions: [] }
@@ -188,10 +189,14 @@ export default function App() {
     try { localStorage.setItem('studyflow-theme', theme) } catch {}
   }, [theme])
   const [themeColors, setThemeColors] = useState(readThemeColors)
+  const [themeDrafts, setThemeDrafts] = useState(readThemeColors)
+  const [themeApplyMessage, setThemeApplyMessage] = useState('')
   useEffect(() => {
     try { localStorage.setItem('studyflow-theme-colors', JSON.stringify(themeColors)) } catch {}
   }, [themeColors])
   const activeThemeColors = themeColors[theme] || DEFAULT_THEME_COLORS[theme]
+  const draftThemeColors = themeDrafts[theme] || activeThemeColors
+  const themeIsDirty = THEME_COLOR_FIELDS.some(([key]) => draftThemeColors[key] !== activeThemeColors[key])
   const themeStyle = {
     '--custom-primary': activeThemeColors.primary,
     '--custom-secondary': activeThemeColors.secondary,
@@ -205,12 +210,30 @@ export default function App() {
     '--custom-success': activeThemeColors.success,
     '--custom-warning': activeThemeColors.warning
   }
-  const changeThemeColor = (key, value) => setThemeColors(current => ({ ...current, [theme]: { ...current[theme], [key]: value } }))
-  const applyThemePreset = name => setThemeColors(current => ({ ...current, [theme]: { ...THEME_PRESETS[theme][name] } }))
-  const resetThemeColors = () => setThemeColors(current => ({ ...current, [theme]: { ...DEFAULT_THEME_COLORS[theme] } }))
+  const changeThemeColor = (key, value) => {
+    setThemeDrafts(current => ({ ...current, [theme]: { ...current[theme], [key]: value } }))
+    setThemeApplyMessage('')
+  }
+  const applyThemePreset = name => {
+    setThemeDrafts(current => ({ ...current, [theme]: { ...THEME_PRESETS[theme][name] } }))
+    setThemeApplyMessage('')
+  }
+  const resetThemeColors = () => {
+    setThemeDrafts(current => ({ ...current, [theme]: { ...DEFAULT_THEME_COLORS[theme] } }))
+    setThemeApplyMessage('')
+  }
+  const discardThemeDraft = () => {
+    setThemeDrafts(current => ({ ...current, [theme]: { ...activeThemeColors } }))
+    setThemeApplyMessage('')
+  }
+  const applyThemeChanges = () => {
+    setThemeColors(current => ({ ...current, [theme]: { ...draftThemeColors } }))
+    setThemeApplyMessage(`${theme === 'dark' ? 'Dark' : 'Light'} theme applied and saved on this browser.`)
+  }
   const [search, setSearch] = useState('')
   const [taskFilter, setTaskFilter] = useState('All')
   const [taskSort, setTaskSort] = useState('due')
+  const [projectTimeRange, setProjectTimeRange] = useState('all')
   const [boardView, setBoardView] = useState(false)
   const [modal, setModal] = useState(null)
   const [editingTaskId, setEditingTaskId] = useState(null)
@@ -567,6 +590,14 @@ export default function App() {
     return { date: k, label: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d), value: data.sessions.filter(s => s.date === k).reduce((n, s) => n + s.minutes, 0) }
   })
   const maxDay = Math.max(60, ...last7.map(d => d.value))
+  const projectTimeStart = projectTimeRange === '7d' ? addDays(today, -6) : projectTimeRange === '30d' ? addDays(today, -29) : ''
+  const projectTimeSessions = data.sessions.filter(session => projectTimeRange === 'all' || (session.date && session.date >= projectTimeStart && session.date <= today))
+  const projectTimeStats = projects.map(project => ({
+    id: project.id, name: project.name, color: project.color || '#8192a8',
+    minutes: projectTimeSessions.filter(session => session.projectId === project.id).reduce((sum, session) => sum + (Number(session.minutes) || 0), 0)
+  })).filter(project => project.minutes > 0).sort((a, b) => b.minutes - a.minutes)
+  const projectTimeTotal = projectTimeStats.reduce((sum, project) => sum + project.minutes, 0)
+  const maxProjectMinutes = Math.max(1, ...projectTimeStats.map(project => project.minutes))
   const visibleTasks = useMemo(() => {
     let list = [...data.tasks]
     if (page === 'Today') list = list.filter(t => t.status !== 'Completed' && t.dueDate === today)
@@ -664,11 +695,10 @@ export default function App() {
   const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={data.sessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
 
   return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')} style={themeStyle}>
-    <WebsiteTimeTracker enabled={githubReady && data.trackWebsiteTime !== false} onTick={({ date, seconds }) => setData(current => ({ ...current, siteActivity: { ...(current.siteActivity || {}), [date]: (current.siteActivity?.[date] || 0) + seconds } }))} />
     <aside className="sidebar">
       <div className="brand-row"><div className="brand-mark"><BookOpen size={20} /></div><div className="brand-copy"><b>StudyFlow</b><small>STUDY WORKSPACE</small></div><IconButton title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)} className="collapse-control"><PanelLeftClose size={16} /></IconButton></div>
       <button className="quick-add" onClick={() => openTaskModal()}><Plus size={17} /><span>Quick add task</span><kbd>N</kbd></button>
-      {menu.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-item ' + (page === name ? 'active' : '')} onClick={() => setPageTo(name)}><Icon size={17} /><span>{name}</span>{name === 'Inbox' && <em>{activeCount}</em>}{name === 'Today' && <em>{data.tasks.filter(t => t.status !== 'Completed' && t.dueDate === today).length}</em>}</button>)}</div>)}
+      {menu.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-item ' + (page === name ? 'active' : '')} title={name} aria-label={name} onClick={() => setPageTo(name)}><Icon size={17} /><span>{name}</span>{name === 'Inbox' && <em>{activeCount}</em>}{name === 'Today' && <em>{data.tasks.filter(t => t.status !== 'Completed' && t.dueDate === today).length}</em>}</button>)}</div>)}
       <div className="project-nav-head"><span>MY PROJECTS</span><IconButton title="Create project" onClick={() => openProjectModal()}><Plus size={16} /></IconButton></div>
       <div className="project-nav-list">{projects.filter(p => !p.isDefault).map(p => <button key={p.id} className={'project-nav-item ' + (page === 'Project' && activeProjectId === p.id ? 'active' : '')} onClick={() => setPageTo('Project', p.id)}><i style={{ background: p.color }} /><span>{p.name}</span><em>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'Completed').length}</em></button>)}</div>
       <div className="sidebar-bottom">
@@ -717,8 +747,23 @@ export default function App() {
         onSaveNoteToDrive={saveNoteToGoogleDrive}
         onDeleteNoteFromDrive={removeNoteFromGoogleDrive}
       />}
-      {page === 'Website time' && <WebsiteTimePage activity={data.siteActivity || {}} enabled={data.trackWebsiteTime !== false} onToggle={() => setData(current => ({ ...current, trackWebsiteTime: current.trackWebsiteTime === false }))} />}
-      {page === 'Analytics' && <div className="page-content"><section className="stats-grid"><StatCard icon={Clock3} label="TOTAL FOCUS TIME" value={durationLabel(totalMinutes)} detail="Across recorded sessions" tone="blue" /><StatCard icon={CheckCircle2} label="COMPLETED TASKS" value={completedCount} detail="Across all projects" tone="green" /><StatCard icon={Flame} label="CURRENT STREAK" value={streak + ' days'} detail="Consecutive active days" tone="orange" /><StatCard icon={Target} label="DAILY GOAL" value={(data.goal || 4) + 'h'} detail="Your daily target" tone="purple" /></section><div className="overview-grid analytics-grid"><section className="surface activity-panel"><div className="section-heading"><div><h3>Weekly study report</h3><p>Minutes focused each day</p></div></div><div className="weekly-chart analytics-chart">{last7.map((d, i) => <div className="chart-day" key={d.date}><div className="chart-bar-track"><div className={'chart-bar ' + (i === 6 ? 'current' : '')} style={{ height: Math.max(3, d.value / maxDay * 100) + '%' }} /><small>{d.value}m</small></div><small>{d.label}</small></div>)}</div></section><section className="surface"><div className="section-heading"><div><h3>Time by project</h3><p>Where your time goes</p></div></div><div className="project-time-list">{projects.filter(p => !p.isDefault).map(p => { const mins = data.sessions.filter(s => s.projectId === p.id).reduce((n, s) => n + s.minutes, 0); return <div className="project-time-row" key={p.id}><div><i style={{ background: p.color }} /><span>{p.name}</span><b>{durationLabel(mins)}</b></div><ProgressBar value={totalMinutes ? mins / totalMinutes * 100 : 0} /></div> })}</div></section></div></div>}
+      {page === 'Website time' && <WebsiteTimePage activity={data.browserSiteActivity || {}} onImportActivity={daily => setData(current => ({ ...current, browserSiteActivity: daily }))} />}
+      {page === 'Analytics' && <div className="page-content"><section className="stats-grid"><StatCard icon={Clock3} label="TOTAL FOCUS TIME" value={durationLabel(totalMinutes)} detail="Across recorded sessions" tone="blue" /><StatCard icon={CheckCircle2} label="COMPLETED TASKS" value={completedCount} detail="Across all projects" tone="green" /><StatCard icon={Flame} label="CURRENT STREAK" value={streak + ' days'} detail="Consecutive active days" tone="orange" /><StatCard icon={Target} label="DAILY GOAL" value={(data.goal || 4) + 'h'} detail="Your daily target" tone="purple" /></section><div className="overview-grid analytics-grid"><section className="surface activity-panel"><div className="section-heading"><div><h3>Weekly study report</h3><p>Minutes focused each day</p></div></div><div className="weekly-chart analytics-chart">{last7.map((d, i) => <div className="chart-day" key={d.date}><div className="chart-bar-track"><div className={'chart-bar ' + (i === 6 ? 'current' : '')} style={{ height: Math.max(3, d.value / maxDay * 100) + '%' }} /><small>{d.value}m</small></div><small>{d.label}</small></div>)}</div></section><section className="surface project-investment-card">
+          <div className="section-heading project-investment-heading">
+            <div><h3>Time invested by project</h3><p>Recorded focus sessions, grouped by project</p></div>
+            <select aria-label="Project time range" value={projectTimeRange} onChange={e => setProjectTimeRange(e.target.value)}>
+              <option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="all">All time</option>
+            </select>
+          </div>
+          <div className="project-investment-summary"><strong>{durationLabel(projectTimeTotal)}</strong><span>total focus time</span><i /> <b>{projectTimeStats.length}</b><span>projects with recorded time</span></div>
+          {projectTimeStats.length ? <div className="project-investment-chart" role="img" aria-label="Horizontal bar chart showing focus time invested in each project">
+            {projectTimeStats.map(project => <div className="project-investment-row" key={project.id}>
+              <div className="project-investment-label"><span><i style={{ background: project.color }} />{project.name}</span><b>{durationLabel(project.minutes)}</b></div>
+              <div className="project-investment-track"><i style={{ width: (project.minutes / maxProjectMinutes * 100) + '%', background: project.color }} /></div>
+              <small>{Math.round(project.minutes / projectTimeTotal * 100)}% of tracked focus time</small>
+            </div>)}
+          </div> : <div className="project-investment-empty"><Clock3 size={24}/><b>No project time recorded in this period</b><span>Start a Focus session, choose a task linked to a project, then save the session. Your time will appear here.</span><button className="button button-outline" onClick={() => setPageTo('Focus')}>Open Focus timer</button></div>}
+        </section></div></div>}
       {page === 'Settings' && <div className="page-content"><section className="surface settings-card">
         <div className="section-heading"><div><h3>Study preferences</h3><p>Set up the workspace around your goals.</p></div></div>
         <section className="github-storage-card">
@@ -744,24 +789,31 @@ export default function App() {
         <div className="setting-row"><div><b>Appearance</b><small>Switch between dark and light workspace.</small></div><button className="button button-outline" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</button></div>
         <section className="theme-customizer">
           <div className="theme-customizer-heading">
-            <div><span className="theme-kicker">PERSONALIZE WORKSPACE</span><h3>Theme Customizer</h3><p>Choose every important color. Changes apply instantly and are saved on this browser.</p></div>
+            <div><span className="theme-kicker">PERSONALIZE WORKSPACE</span><h3>Theme Customizer</h3><p>Change the colors below, preview your palette, then select Apply Theme to update the workspace.</p></div>
             <button className="button button-outline theme-reset" onClick={resetThemeColors}>Reset {theme} colors</button>
           </div>
           <div className="theme-mode-note"><span className={'theme-mode-dot ' + theme} /> Editing <b>{theme === 'dark' ? 'Dark theme' : 'Light theme'}</b>. Each mode keeps its own color settings.</div>
           <div className="theme-presets">
-            {Object.entries(THEME_PRESETS[theme]).map(([name, preset]) => <button key={name} className={'theme-preset ' + (THEME_COLOR_FIELDS.every(([key]) => activeThemeColors[key] === preset[key]) ? 'selected' : '')} onClick={() => applyThemePreset(name)}>
+            {Object.entries(THEME_PRESETS[theme]).map(([name, preset]) => <button key={name} className={'theme-preset ' + (THEME_COLOR_FIELDS.every(([key]) => draftThemeColors[key] === preset[key]) ? 'selected' : '')} onClick={() => applyThemePreset(name)}>
               <span className="theme-preset-swatches"><i style={{ background: preset.primary }} /><i style={{ background: preset.secondary }} /><i style={{ background: preset.background }} /><i style={{ background: preset.surface }} /></span><b>{name}</b>
             </button>)}
           </div>
           <div className="theme-color-grid">
             {THEME_COLOR_FIELDS.map(([key, label, help]) => <label className="theme-color-field" key={key}>
               <span className="theme-color-copy"><b>{label}</b><small>{help}</small></span>
-              <span className="theme-color-control"><input aria-label={label} type="color" value={activeThemeColors[key]} onChange={e => changeThemeColor(key, e.target.value)} /><code>{activeThemeColors[key].toUpperCase()}</code></span>
+              <span className="theme-color-control"><input aria-label={label} type="color" value={draftThemeColors[key]} onChange={e => changeThemeColor(key, e.target.value)} /><code>{draftThemeColors[key].toUpperCase()}</code></span>
             </label>)}
           </div>
-          <div className="theme-preview">
-            <div className="theme-preview-copy"><span>LIVE PREVIEW</span><b>Your StudyFlow colors</b><small>Buttons, navigation, cards and text update together.</small></div>
-            <div className="theme-preview-samples"><button className="theme-preview-primary">Primary</button><button className="theme-preview-secondary">Secondary</button><span className="theme-preview-chip">Accent</span></div>
+          <div className="theme-preview" style={{ background: draftThemeColors.surfaceAlt, borderColor: draftThemeColors.border }}>
+            <div className="theme-preview-copy"><span style={{ color: draftThemeColors.accent }}>PALETTE PREVIEW</span><b style={{ color: draftThemeColors.text }}>Your StudyFlow colors</b><small style={{ color: draftThemeColors.muted }}>This preview changes before the rest of the workspace.</small></div>
+            <div className="theme-preview-samples"><button className="theme-preview-primary" style={{ background: draftThemeColors.primary }}>Primary</button><button className="theme-preview-secondary" style={{ background: draftThemeColors.secondary }}>Secondary</button><span className="theme-preview-chip" style={{ color: draftThemeColors.accent, background: draftThemeColors.surface }}>Accent</span></div>
+          </div>
+          <div className="theme-apply-row">
+            <span className="theme-apply-status">{themeApplyMessage || (themeIsDirty ? 'You have unapplied color changes.' : 'Your current theme is saved.')}</span>
+            <div className="theme-apply-actions">
+              <button className="button button-outline" onClick={discardThemeDraft} disabled={!themeIsDirty}>Discard</button>
+              <button className="button button-primary theme-apply-button" onClick={applyThemeChanges} disabled={!themeIsDirty}><Check size={15}/> Apply Theme</button>
+            </div>
           </div>
         </section>
         <div className="setting-row"><div><b>Study data</b><small>Clear all projects, tasks, notes and sessions from the GitHub JSON database.</small></div><button className="button button-danger" onClick={() => { if (window.confirm('Clear all tasks, projects, notes and study sessions from GitHub?')) { setData({ ...SEED, projects: DEFAULT_PROJECTS, sessions: [], tasks: [], notes: [], siteActivity: {} }); setNotice('Workspace database cleared. GitHub will be updated automatically.') } }}>Clear workspace</button></div>

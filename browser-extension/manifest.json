@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "StudyFlow Website Time Tracker",
+  "version": "1.0.0",
+  "description": "Privately tracks active time by website in Microsoft Edge and other Chromium browsers.",
+  "permissions": ["tabs", "idle", "storage", "alarms"],
+  "background": { "service_worker": "service-worker.js" },
+  "action": {
+    "default_title": "StudyFlow Website Time Tracker",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://kavankumarpatel.github.io/study-tracker/*"],
+      "js": ["content-bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
