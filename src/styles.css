@@ -546,3 +546,14 @@
   .browser-setup-steps>div{grid-template-columns:24px minmax(0,1fr)}
   .browser-setup-steps a{grid-column:2}
 }
+
+@media(max-width:980px){
+  .analytics-grid{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  .project-investment-summary{gap:6px}
+  .project-investment-summary i{display:none}
+  .browser-week-bars{gap:5px;padding-left:0;padding-right:0}
+  .browser-week-column b{font-size:7px}
+  .browser-time-summary{grid-template-columns:1fr}
+}

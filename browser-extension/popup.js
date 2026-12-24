@@ -3,7 +3,7 @@ const format=seconds=>{const mins=Math.floor((Number(seconds)||0)/60);return min
 const todayKey=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 async function render(){
   const result=await chrome.storage.local.get(KEY)
-  const store=result[KEY]||{enabled:true,daily:{}}
+  const store=result[KEY]||{enabled:false,daily:{}}
   const today=store.daily?.[todayKey()]||{}
   const rows=Object.entries(today).sort((a,b)=>b[1]-a[1])
   document.getElementById('total').textContent=format(rows.reduce((sum,row)=>sum+Number(row[1]||0),0))
@@ -20,7 +20,7 @@ async function render(){
 }
 document.getElementById('toggle').addEventListener('click',async()=>{
   const result=await chrome.storage.local.get(KEY)
-  const enabled=!(result[KEY]?.enabled!==false)
+  const enabled=!(result[KEY]?.enabled === true)
   await chrome.runtime.sendMessage({type:'SET_TRACKING_ENABLED',enabled})
   render()
 })

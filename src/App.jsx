@@ -191,6 +191,7 @@ export default function App() {
   const [themeColors, setThemeColors] = useState(readThemeColors)
   const [themeDrafts, setThemeDrafts] = useState(readThemeColors)
   const [themeApplyMessage, setThemeApplyMessage] = useState('')
+  useEffect(() => { setThemeApplyMessage('') }, [theme])
   useEffect(() => {
     try { localStorage.setItem('studyflow-theme-colors', JSON.stringify(themeColors)) } catch {}
   }, [themeColors])

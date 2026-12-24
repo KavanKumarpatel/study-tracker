@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Clock3, CalendarDays, RefreshCw, ShieldCheck, Globe2, Pause, Play, Download, ExternalLink, Info } from 'lucide-react'
+import { Activity, Clock3, CalendarDays, RefreshCw, ShieldCheck, Globe2, Download, ExternalLink } from 'lucide-react'
 
 const dateKey = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 const todayKey = () => dateKey(new Date())

@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'studyflow-browser-tracker'
 const ALARM_NAME = 'studyflow-browser-time-minute'
 const SELF_HOSTS = new Set(['kavankumarpatel.github.io'])
-const DEFAULT_STORE = { enabled: true, daily: {}, runtime: { host: null, eligible: false, lastAt: Date.now() } }
+const DEFAULT_STORE = { enabled: false, daily: {}, runtime: { host: null, eligible: false, lastAt: Date.now() } }
 
 let store = { ...DEFAULT_STORE }
 const ready = (async () => {
@@ -9,7 +9,7 @@ const ready = (async () => {
   store = { ...DEFAULT_STORE, ...(saved[STORAGE_KEY] || {}) }
   store.daily = store.daily && typeof store.daily === 'object' ? store.daily : {}
   store.runtime = store.runtime && typeof store.runtime === 'object' ? store.runtime : { ...DEFAULT_STORE.runtime }
-  chrome.idle.setDetectionInterval(60)
+  chrome.idle.setDetectionInterval(120)
   await chrome.alarms.create(ALARM_NAME, { periodInMinutes: 1 })
 })()
 
@@ -20,7 +20,7 @@ function dateKey(date) {
 async function currentForegroundHost() {
   if (!store.enabled) return null
   try {
-    const idleState = await chrome.idle.queryState(60)
+    const idleState = await chrome.idle.queryState(120)
     if (idleState !== 'active') return null
     const focusedWindow = await chrome.windows.getLastFocused({ populate: false })
     if (!focusedWindow || !focusedWindow.focused || focusedWindow.id === chrome.windows.WINDOW_ID_NONE) return null
@@ -41,7 +41,7 @@ async function saveStore() {
   await chrome.storage.local.set({ [STORAGE_KEY]: store })
 }
 
-async function checkpoint() {
+async function checkpointNow() {
   await ready
   const now = Date.now()
   const previous = store.runtime || DEFAULT_STORE.runtime
@@ -54,6 +54,13 @@ async function checkpoint() {
   const host = await currentForegroundHost()
   store.runtime = { host, eligible: Boolean(host), lastAt: now }
   await saveStore()
+}
+
+let checkpointQueue = Promise.resolve()
+function checkpoint() {
+  const next = checkpointQueue.then(checkpointNow, checkpointNow)
+  checkpointQueue = next.catch(() => {})
+  return next
 }
 
 chrome.tabs.onActivated.addListener(() => { void checkpoint() })

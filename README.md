@@ -40,7 +40,7 @@ The token is held only in the current browser session and is never committed to 
 
 StudyFlow includes a separate **Manifest V3 browser extension** in `browser-extension/` for Microsoft Edge and Chromium-based browsers. It records active time for the foreground HTTP/HTTPS tab while the browser window is focused and the computer is not idle.
 
-The extension stores **hostname + date + active seconds only**. It does not store page paths, query strings, page titles, page contents, passwords, or form data. It excludes the StudyFlow host itself. The browser's `tabs` permission is required to read the active tab URL, and the `idle` permission is used to pause timing when the computer is idle or locked.
+The extension is **paused by default**; turn it on from the StudyFlow Website time page or its toolbar popup after installation. It stores **hostname + date + active seconds only**. It does not store page paths, query strings, page titles, page contents, passwords, or form data. It excludes the StudyFlow host itself. The browser's `tabs` permission is required to read the active tab URL, and the `idle` permission is used to pause timing when the computer is idle or locked.
 
 ### Install in Microsoft Edge
 
