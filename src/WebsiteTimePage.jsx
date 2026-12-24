@@ -18,7 +18,7 @@ const sumSites = sites => Object.values(sites || {}).reduce((sum, seconds) => su
 
 export default function WebsiteTimePage({ activity = {}, onImportActivity }) {
   const [extensionStatus, setExtensionStatus] = useState('checking')
-  const [trackingEnabled, setTrackingEnabled] = useState(true)
+  const [trackingEnabled, setTrackingEnabled] = useState(false)
   const [lastSync, setLastSync] = useState('')
   const onImportRef = useRef(onImportActivity)
   useEffect(() => { onImportRef.current = onImportActivity }, [onImportActivity])
@@ -76,7 +76,7 @@ export default function WebsiteTimePage({ activity = {}, onImportActivity }) {
     return Object.entries(totals).map(([host, seconds]) => ({ host, seconds })).sort((a, b) => b.seconds - a.seconds)
   }, [activity])
   const total = domainTotals.reduce((sum, site) => sum + site.seconds, 0)
-  const peak = Math.max(60, ...weekDays.map(day => day.seconds), ...domainTotals.map(site => site.seconds))
+  const peak = Math.max(60, ...weekDays.map(day => day.seconds))
   const dailyHistory = Object.entries(activity).map(([key, sites]) => ({ key, sites, seconds: sumSites(sites), ...formatDate(key) })).filter(item => item.seconds > 0).sort((a, b) => b.key.localeCompare(a.key))
   const trackedSitesToday = Object.keys(todaySites).length
   const downloadUrl = 'https://github.com/KavanKumarpatel/study-tracker/archive/refs/heads/main.zip'
@@ -127,7 +127,7 @@ export default function WebsiteTimePage({ activity = {}, onImportActivity }) {
         <div><b>1</b><span>Download and extract the StudyFlow repository ZIP.</span><a href={downloadUrl} target="_blank" rel="noreferrer">Download ZIP <ExternalLink size={12}/></a></div>
         <div><b>2</b><span>Open <code>edge://extensions</code> and turn on <b>Developer mode</b>.</span></div>
         <div><b>3</b><span>Select <b>Load unpacked</b> and choose the extracted <code>study-tracker/browser-extension</code> folder.</span></div>
-        <div><b>4</b><span>Return to this page and press <b>Refresh</b>. The extension will start sending website totals to StudyFlow.</span></div>
+        <div><b>4</b><span>Return to this page, press <b>Refresh</b>, then turn <b>Browser website tracking</b> On.</span></div>
       </div>
       <div className="browser-extension-controls">
         <div className="browser-extension-toggle-copy"><b>Browser website tracking</b><span>{trackingEnabled ? 'Recording the active website when Edge is focused and your computer is not idle.' : 'Paused. No new browser time is being recorded.'}</span></div>
