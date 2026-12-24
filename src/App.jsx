@@ -111,6 +111,7 @@ function readStore() {
 }
 const fmtTime = (seconds) => String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
 const durationLabel = (mins) => mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + 'h' : mins + 'm'
+const isFocusSession = session => !session.mode || session.mode === 'Focus'
 const priorityRank = { urgent: 0, high: 1, medium: 2, low: 3 }
 const priorities = ['urgent', 'high', 'medium', 'low']
 const statuses = ['Pending', 'In Progress', 'Completed']
@@ -169,7 +170,7 @@ function TaskItem({ task, project, tracked, onStatus, onDelete, onEdit, onFocus,
 function ProjectCard({ project, tasks, sessions, onOpen, onEdit }) {
   const complete = tasks.filter(t => t.status === 'Completed').length
   const progress = tasks.length ? Math.round(complete / tasks.length * 100) : 0
-  const mins = sessions.filter(s => s.projectId === project.id).reduce((n, s) => n + s.minutes, 0)
+  const mins = sessions.filter(s => s.projectId === project.id && isFocusSession(s)).reduce((n, s) => n + s.minutes, 0)
   return <article className="project-card">
     <div className="project-card-top"><div className="project-symbol" style={{ background: project.color + '20', color: project.color }}><FolderKanban size={20} /></div><button className="project-more" onClick={() => onEdit(project)} title="Edit project"><MoreHorizontal size={19} /></button></div>
     <button className="project-name" onClick={() => onOpen(project)}>{project.name}<ArrowUpRight size={15} /></button>
@@ -580,19 +581,20 @@ export default function App() {
   const projects = data.projects || DEFAULT_PROJECTS
   const activeProject = projects.find(p => p.id === activeProjectId) || null
   const selectedTask = data.tasks.find(t => t.id === selectedTaskId) || null
-  const todaySessions = data.sessions.filter(s => s.date === today)
+  const focusSessions = data.sessions.filter(isFocusSession)
+  const todaySessions = focusSessions.filter(s => s.date === today)
   const todayMinutes = todaySessions.reduce((n, s) => n + s.minutes, 0)
-  const totalMinutes = data.sessions.reduce((n, s) => n + s.minutes, 0)
+  const totalMinutes = focusSessions.reduce((n, s) => n + s.minutes, 0)
   const completedCount = data.tasks.filter(t => t.status === 'Completed').length
   const activeCount = data.tasks.filter(t => t.status !== 'Completed').length
   const daysLeft = Math.max(0, Math.ceil((new Date((data.examDate || SEED.examDate) + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000))
   const last7 = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = dateKey(d)
-    return { date: k, label: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d), value: data.sessions.filter(s => s.date === k).reduce((n, s) => n + s.minutes, 0) }
+    return { date: k, label: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d), value: focusSessions.filter(s => s.date === k).reduce((n, s) => n + s.minutes, 0) }
   })
   const maxDay = Math.max(60, ...last7.map(d => d.value))
   const projectTimeStart = projectTimeRange === '7d' ? addDays(today, -6) : projectTimeRange === '30d' ? addDays(today, -29) : ''
-  const projectTimeSessions = data.sessions.filter(session => projectTimeRange === 'all' || (session.date && session.date >= projectTimeStart && session.date <= today))
+  const projectTimeSessions = focusSessions.filter(session => projectTimeRange === 'all' || (session.date && session.date >= projectTimeStart && session.date <= today))
   const projectTimeStats = projects.map(project => ({
     id: project.id, name: project.name, color: project.color || '#8192a8',
     minutes: projectTimeSessions.filter(session => session.projectId === project.id).reduce((sum, session) => sum + (Number(session.minutes) || 0), 0)
@@ -681,7 +683,7 @@ export default function App() {
     setRunning(false); setTimeLeft(planned * 60); setNotice('Saved ' + mins + ' minutes to your study history.'); setPage('Overview')
   }
   const streak = (() => {
-    const days = new Set(data.sessions.map(s => s.date)); let d = new Date()
+    const days = new Set(focusSessions.map(s => s.date)); let d = new Date()
     if (!days.has(today)) d.setDate(d.getDate() - 1)
     let count = 0
     while (days.has(dateKey(d))) { count++; d.setDate(d.getDate() - 1) }
@@ -692,8 +694,8 @@ export default function App() {
     { label: 'TRACK', items: [['Focus', Timer], ['Website time', Activity], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban]] }
   ]
   const pageTitle = page === 'Project' && activeProject ? activeProject.name : page === 'Focus' ? 'Focus timer' : page === 'Overview' ? 'Your study space' : page === 'Website time' ? 'Website activity' : page
-  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : page === 'Website time' ? 'Understand your active time in StudyFlow.' : 'Choose your next small step.'
-  const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={data.sessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
+  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : page === 'Website time' ? 'See active time across websites in your browser.' : 'Choose your next small step.'
+  const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={focusSessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
 
   return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')} style={themeStyle}>
     <aside className="sidebar">
