@@ -13,6 +13,57 @@ import {
 } from 'lucide-react'
 
 const STORE_KEY = 'studyflow-data'
+const DEFAULT_THEME_COLORS = {
+  dark: {
+    primary: '#8b6af0', secondary: '#24a6b6', accent: '#c1a7ff',
+    background: '#090b16', surface: '#171a30', surfaceAlt: '#222642',
+    text: '#f5f3ff', muted: '#aaa9c5', border: '#3a3d62',
+    success: '#5de0bd', warning: '#ffc078'
+  },
+  light: {
+    primary: '#6846dc', secondary: '#168f9b', accent: '#6846dc',
+    background: '#f4f1ff', surface: '#ffffff', surfaceAlt: '#f0edff',
+    text: '#251d42', muted: '#71688e', border: '#ded7f2',
+    success: '#087f68', warning: '#b96516'
+  }
+}
+const THEME_PRESETS = {
+  dark: {
+    Violet: { ...DEFAULT_THEME_COLORS.dark },
+    Ocean: { primary: '#268bd2', secondary: '#16b6a4', accent: '#65d6e4', background: '#071522', surface: '#102638', surfaceAlt: '#18364b', text: '#eefaff', muted: '#9dbbc9', border: '#285067', success: '#5bd6a5', warning: '#ffc16b' },
+    Emerald: { primary: '#12a37d', secondary: '#75b94a', accent: '#80e0bd', background: '#091812', surface: '#12251d', surfaceAlt: '#1b3529', text: '#effbf3', muted: '#a0b9a9', border: '#315140', success: '#62dda0', warning: '#edc36e' },
+    Sunset: { primary: '#e16b82', secondary: '#e69b43', accent: '#ffb2a1', background: '#1d101a', surface: '#2a1927', surfaceAlt: '#3b2335', text: '#fff2f1', muted: '#d1aeb5', border: '#60374c', success: '#70d4ad', warning: '#ffc16b' }
+  },
+  light: {
+    Violet: { ...DEFAULT_THEME_COLORS.light },
+    Ocean: { primary: '#237cc9', secondary: '#12a6a6', accent: '#176a9d', background: '#edf7ff', surface: '#ffffff', surfaceAlt: '#e4f2fb', text: '#16314a', muted: '#55728a', border: '#c9dfef', success: '#087c64', warning: '#a85b12' },
+    Emerald: { primary: '#16865f', secondary: '#76a82f', accent: '#16764f', background: '#eff8f0', surface: '#ffffff', surfaceAlt: '#e5f2e7', text: '#183b2b', muted: '#5e7b69', border: '#cce3d1', success: '#087c54', warning: '#a85d12' },
+    Sunset: { primary: '#c94f70', secondary: '#dc8833', accent: '#ad3e61', background: '#fff3ef', surface: '#ffffff', surfaceAlt: '#ffe9e3', text: '#482638', muted: '#8a6470', border: '#efd0ce', success: '#087c64', warning: '#a85b12' }
+  }
+}
+const THEME_COLOR_FIELDS = [
+  ['primary', 'Primary color', 'Main buttons and progress'],
+  ['secondary', 'Secondary color', 'Gradients and supporting highlights'],
+  ['accent', 'Accent color', 'Active navigation, links and selections'],
+  ['background', 'Page background', 'Main workspace background'],
+  ['surface', 'Card / surface', 'Cards, panels and sections'],
+  ['surfaceAlt', 'Secondary surface', 'Inputs, nested panels and hover areas'],
+  ['text', 'Main text', 'Headings and primary text'],
+  ['muted', 'Muted text', 'Descriptions and helper text'],
+  ['border', 'Border color', 'Card edges and dividers'],
+  ['success', 'Success color', 'Completed and positive states'],
+  ['warning', 'Warning color', 'In-progress and warning states']
+]
+const readThemeColors = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('studyflow-theme-colors') || '{}')
+    const valid = value => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+    const merge = mode => Object.fromEntries(Object.entries(DEFAULT_THEME_COLORS[mode]).map(([key, fallback]) => [key, valid(saved?.[mode]?.[key]) ? saved[mode][key] : fallback]))
+    return { dark: merge('dark'), light: merge('light') }
+  } catch {
+    return { dark: { ...DEFAULT_THEME_COLORS.dark }, light: { ...DEFAULT_THEME_COLORS.light } }
+  }
+}
 const dateKey = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
 const todayKey = () => dateKey(new Date())
 const addDays = (date, count) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + count); return dateKey(d) }
@@ -136,6 +187,27 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem('studyflow-theme', theme) } catch {}
   }, [theme])
+  const [themeColors, setThemeColors] = useState(readThemeColors)
+  useEffect(() => {
+    try { localStorage.setItem('studyflow-theme-colors', JSON.stringify(themeColors)) } catch {}
+  }, [themeColors])
+  const activeThemeColors = themeColors[theme] || DEFAULT_THEME_COLORS[theme]
+  const themeStyle = {
+    '--custom-primary': activeThemeColors.primary,
+    '--custom-secondary': activeThemeColors.secondary,
+    '--custom-accent': activeThemeColors.accent,
+    '--custom-background': activeThemeColors.background,
+    '--custom-surface': activeThemeColors.surface,
+    '--custom-surface-alt': activeThemeColors.surfaceAlt,
+    '--custom-text': activeThemeColors.text,
+    '--custom-muted': activeThemeColors.muted,
+    '--custom-border': activeThemeColors.border,
+    '--custom-success': activeThemeColors.success,
+    '--custom-warning': activeThemeColors.warning
+  }
+  const changeThemeColor = (key, value) => setThemeColors(current => ({ ...current, [theme]: { ...current[theme], [key]: value } }))
+  const applyThemePreset = name => setThemeColors(current => ({ ...current, [theme]: { ...THEME_PRESETS[theme][name] } }))
+  const resetThemeColors = () => setThemeColors(current => ({ ...current, [theme]: { ...DEFAULT_THEME_COLORS[theme] } }))
   const [search, setSearch] = useState('')
   const [taskFilter, setTaskFilter] = useState('All')
   const [taskSort, setTaskSort] = useState('due')
@@ -591,7 +663,7 @@ export default function App() {
   const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : page === 'Website time' ? 'Understand your active time in StudyFlow.' : 'Choose your next small step.'
   const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={data.sessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
 
-  return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')}>
+  return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')} style={themeStyle}>
     <WebsiteTimeTracker enabled={githubReady && data.trackWebsiteTime !== false} onTick={({ date, seconds }) => setData(current => ({ ...current, siteActivity: { ...(current.siteActivity || {}), [date]: (current.siteActivity?.[date] || 0) + seconds } }))} />
     <aside className="sidebar">
       <div className="brand-row"><div className="brand-mark"><BookOpen size={20} /></div><div className="brand-copy"><b>StudyFlow</b><small>STUDY WORKSPACE</small></div><IconButton title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)} className="collapse-control"><PanelLeftClose size={16} /></IconButton></div>
@@ -663,6 +735,28 @@ export default function App() {
         <div className="setting-row"><div><b>Daily focus goal</b><small>How many hours do you want to study each day?</small></div><select value={data.goal || 4} onChange={e => setData(d => ({ ...d, goal: Number(e.target.value) }))}>{[1,2,3,4,5,6,7,8,10,12].map(n => <option key={n} value={n}>{n} hours</option>)}</select></div>
         <div className="setting-row"><div><b>Next exam date</b><small>Used by the dashboard countdown.</small></div><input type="date" value={data.examDate || SEED.examDate} onChange={e => setData(d => ({ ...d, examDate: e.target.value }))} /></div>
         <div className="setting-row"><div><b>Appearance</b><small>Switch between dark and light workspace.</small></div><button className="button button-outline" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Dark mode' : 'Light mode'}</button></div>
+        <section className="theme-customizer">
+          <div className="theme-customizer-heading">
+            <div><span className="theme-kicker">PERSONALIZE WORKSPACE</span><h3>Theme Customizer</h3><p>Choose every important color. Changes apply instantly and are saved on this browser.</p></div>
+            <button className="button button-outline theme-reset" onClick={resetThemeColors}>Reset {theme} colors</button>
+          </div>
+          <div className="theme-mode-note"><span className={'theme-mode-dot ' + theme} /> Editing <b>{theme === 'dark' ? 'Dark theme' : 'Light theme'}</b>. Each mode keeps its own color settings.</div>
+          <div className="theme-presets">
+            {Object.entries(THEME_PRESETS[theme]).map(([name, preset]) => <button key={name} className={'theme-preset ' + (THEME_COLOR_FIELDS.every(([key]) => activeThemeColors[key] === preset[key]) ? 'selected' : '')} onClick={() => applyThemePreset(name)}>
+              <span className="theme-preset-swatches"><i style={{ background: preset.primary }} /><i style={{ background: preset.secondary }} /><i style={{ background: preset.background }} /><i style={{ background: preset.surface }} /></span><b>{name}</b>
+            </button>)}
+          </div>
+          <div className="theme-color-grid">
+            {THEME_COLOR_FIELDS.map(([key, label, help]) => <label className="theme-color-field" key={key}>
+              <span className="theme-color-copy"><b>{label}</b><small>{help}</small></span>
+              <span className="theme-color-control"><input aria-label={label} type="color" value={activeThemeColors[key]} onChange={e => changeThemeColor(key, e.target.value)} /><code>{activeThemeColors[key].toUpperCase()}</code></span>
+            </label>)}
+          </div>
+          <div className="theme-preview">
+            <div className="theme-preview-copy"><span>LIVE PREVIEW</span><b>Your StudyFlow colors</b><small>Buttons, navigation, cards and text update together.</small></div>
+            <div className="theme-preview-samples"><button className="theme-preview-primary">Primary</button><button className="theme-preview-secondary">Secondary</button><span className="theme-preview-chip">Accent</span></div>
+          </div>
+        </section>
         <div className="setting-row"><div><b>Study data</b><small>Clear all projects, tasks, notes and sessions from the GitHub JSON database.</small></div><button className="button button-danger" onClick={() => { if (window.confirm('Clear all tasks, projects, notes and study sessions from GitHub?')) { setData({ ...SEED, projects: DEFAULT_PROJECTS, sessions: [], tasks: [], notes: [], siteActivity: {} }); setNotice('Workspace database cleared. GitHub will be updated automatically.') } }}>Clear workspace</button></div>
         <div className="privacy-callout"><CheckCircle2 size={16} /> GitHub is the permanent database. Browser storage is used only for one-time migration and the short-lived session token.</div>
       </section></div>}

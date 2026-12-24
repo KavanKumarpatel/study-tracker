@@ -341,3 +341,96 @@
   .daily-activity-row{grid-template-columns:1fr 48px;gap:7px}
   .daily-activity-meter{grid-column:1 / -1;grid-row:2}
 }
+
+
+/* User-controlled theme tokens: settings color pickers update the entire workspace */
+.app-shell.dark,.app-shell.light{
+  --bg:var(--custom-background);
+  --panel:var(--custom-surface);
+  --panel2:var(--custom-surface-alt);
+  --panel3:color-mix(in srgb,var(--custom-surface-alt) 78%,var(--custom-primary) 22%);
+  --text:var(--custom-text);
+  --muted:var(--custom-muted);
+  --faint:color-mix(in srgb,var(--custom-muted) 72%,var(--custom-background));
+  --line:var(--custom-border);
+  --accent:var(--custom-accent);
+  --blue:var(--custom-primary);
+  --purple:var(--custom-secondary);
+  --green:var(--custom-success);
+  --orange:var(--custom-warning);
+  background:var(--custom-background);
+  color:var(--custom-text);
+}
+.app-shell .button-primary{
+  background:linear-gradient(115deg,var(--custom-primary),var(--custom-secondary));
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 6px 18px color-mix(in srgb,var(--custom-primary) 25%,transparent);
+}
+.app-shell .button-primary:hover{filter:brightness(1.08)}
+.app-shell .nav-item.active{
+  color:var(--custom-accent);
+  background:color-mix(in srgb,var(--custom-accent) 15%,var(--custom-surface));
+  box-shadow:inset 3px 0 var(--custom-primary);
+}
+.app-shell .quick-add{
+  color:var(--custom-accent);
+  border-color:color-mix(in srgb,var(--custom-primary) 45%,var(--custom-border));
+  background:linear-gradient(110deg,color-mix(in srgb,var(--custom-primary) 17%,var(--custom-surface)),color-mix(in srgb,var(--custom-secondary) 13%,var(--custom-surface)));
+}
+.app-shell .brand-mark{background:linear-gradient(135deg,var(--custom-primary),var(--custom-secondary))}
+.app-shell .progress-track i{background:linear-gradient(90deg,var(--custom-primary),var(--custom-secondary))}
+.app-shell .filter-tab.selected{color:var(--custom-accent);border-color:var(--custom-primary)}
+.app-shell .link-button,.app-shell a{color:var(--custom-accent)}
+.app-shell .toggle-switch.enabled{background:var(--custom-success)}
+.app-shell .status-completed{color:var(--custom-success)}
+.app-shell .status-in-progress{color:var(--custom-warning)}
+.app-shell .theme-customizer{
+  margin:16px 0;
+  padding:18px;
+  border:1px solid var(--custom-border);
+  border-radius:12px;
+  background:linear-gradient(145deg,var(--custom-surface),var(--custom-surface-alt));
+  box-shadow:0 9px 25px color-mix(in srgb,var(--custom-background) 35%,transparent);
+}
+.theme-customizer-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.theme-customizer-heading h3{margin:5px 0 4px;font:800 16px Manrope;color:var(--custom-text)}
+.theme-customizer-heading p{margin:0;color:var(--custom-muted);font-size:9px;line-height:1.6}
+.theme-kicker{font-size:8px;font-weight:800;letter-spacing:1.4px;color:var(--custom-accent)}
+.theme-reset{flex:none}
+.theme-mode-note{display:flex;align-items:center;gap:6px;margin:14px 0 10px;color:var(--custom-muted);font-size:9px}
+.theme-mode-note b{color:var(--custom-text)}
+.theme-mode-dot{width:8px;height:8px;border-radius:50%;background:var(--custom-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--custom-primary) 18%,transparent)}
+.theme-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:11px 0 15px}
+.theme-preset{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:9px;border:1px solid var(--custom-border);border-radius:8px;background:var(--custom-surface);color:var(--custom-text);cursor:pointer;text-align:left}
+.theme-preset:hover,.theme-preset.selected{border-color:var(--custom-primary);background:var(--custom-surface-alt)}
+.theme-preset.selected{box-shadow:inset 0 0 0 1px var(--custom-primary)}
+.theme-preset-swatches{display:flex;gap:4px}
+.theme-preset-swatches i{width:16px;height:16px;border:1px solid #8884;border-radius:50%}
+.theme-preset b{font-size:9px}
+.theme-color-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.theme-color-field{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--custom-border);border-radius:8px;background:var(--custom-surface)}
+.theme-color-copy{min-width:0}
+.theme-color-copy b,.theme-color-copy small{display:block}
+.theme-color-copy b{color:var(--custom-text);font-size:9px}
+.theme-color-copy small{margin-top:3px;color:var(--custom-muted);font-size:7px;line-height:1.4}
+.theme-color-control{display:flex;align-items:center;gap:6px;flex:none}
+.theme-color-control input[type=color]{width:31px;height:30px;padding:2px;border:1px solid var(--custom-border);border-radius:6px;background:var(--custom-surface);cursor:pointer}
+.theme-color-control code{font:8px 'DM Sans',sans-serif;color:var(--custom-muted)}
+.theme-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px;padding:12px;border:1px solid var(--custom-border);border-radius:9px;background:var(--custom-surface-alt)}
+.theme-preview-copy span,.theme-preview-copy b,.theme-preview-copy small{display:block}
+.theme-preview-copy span{font-size:7px;font-weight:800;letter-spacing:1px;color:var(--custom-accent)}
+.theme-preview-copy b{margin:4px 0;color:var(--custom-text);font:700 11px Manrope}
+.theme-preview-copy small{color:var(--custom-muted);font-size:8px}
+.theme-preview-samples{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.theme-preview-samples button{padding:7px 9px;border:0;border-radius:6px;color:#fff;font-size:8px;font-weight:700}
+.theme-preview-primary{background:var(--custom-primary)}
+.theme-preview-secondary{background:var(--custom-secondary)}
+.theme-preview-chip{padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--custom-accent) 18%,var(--custom-surface));color:var(--custom-accent);font-size:8px;font-weight:700}
+@media(max-width:650px){
+  .theme-customizer-heading{flex-direction:column}
+  .theme-reset{align-self:flex-start}
+  .theme-presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .theme-color-grid{grid-template-columns:1fr}
+  .theme-preview{align-items:flex-start;flex-direction:column}
+}
