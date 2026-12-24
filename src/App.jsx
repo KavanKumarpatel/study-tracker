@@ -657,7 +657,7 @@ export default function App() {
   })()
   const menu = [
     { label: 'WORKSPACE', items: [['Overview', LayoutDashboard], ['Inbox', Inbox], ['Today', CalendarCheck], ['Upcoming', CalendarClock], ['Completed', CheckCircle2]] },
-    { label: 'TRACK', items: [['Focus', Timer], ['Website time', Activity], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban], ['Settings', Settings]] }
+    { label: 'TRACK', items: [['Focus', Timer], ['Website time', Activity], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban]] }
   ]
   const pageTitle = page === 'Project' && activeProject ? activeProject.name : page === 'Focus' ? 'Focus timer' : page === 'Overview' ? 'Your study space' : page === 'Website time' ? 'Website activity' : page
   const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : page === 'Website time' ? 'Understand your active time in StudyFlow.' : 'Choose your next small step.'
@@ -671,7 +671,14 @@ export default function App() {
       {menu.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-item ' + (page === name ? 'active' : '')} onClick={() => setPageTo(name)}><Icon size={17} /><span>{name}</span>{name === 'Inbox' && <em>{activeCount}</em>}{name === 'Today' && <em>{data.tasks.filter(t => t.status !== 'Completed' && t.dueDate === today).length}</em>}</button>)}</div>)}
       <div className="project-nav-head"><span>MY PROJECTS</span><IconButton title="Create project" onClick={() => openProjectModal()}><Plus size={16} /></IconButton></div>
       <div className="project-nav-list">{projects.filter(p => !p.isDefault).map(p => <button key={p.id} className={'project-nav-item ' + (page === 'Project' && activeProjectId === p.id ? 'active' : '')} onClick={() => setPageTo('Project', p.id)}><i style={{ background: p.color }} /><span>{p.name}</span><em>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'Completed').length}</em></button>)}</div>
-      <div className="sidebar-bottom"><div className="daily-goal-card"><div className="goal-title"><Target size={15} /><b>Daily focus goal</b></div><div className="goal-value">{(todayMinutes / 60).toFixed(1)}<span> / {data.goal || 4}h</span></div><ProgressBar value={todayMinutes / ((data.goal || 4) * 60) * 100} /><small>{Math.round(todayMinutes / ((data.goal || 4) * 60) * 100)}% of your daily goal</small></div>
+      <div className="sidebar-bottom">
+        <div className="sidebar-preferences">
+          <div className="nav-label">PREFERENCES</div>
+          <button className={'nav-item sidebar-settings-link ' + (page === 'Settings' ? 'active' : '')} onClick={() => setPageTo('Settings')}>
+            <Settings size={17} /><span>Settings</span><ChevronRight size={14} />
+          </button>
+        </div>
+        <div className="daily-goal-card"><div className="goal-title"><Target size={15} /><b>Daily focus goal</b></div><div className="goal-value">{(todayMinutes / 60).toFixed(1)}<span> / {data.goal || 4}h</span></div><ProgressBar value={todayMinutes / ((data.goal || 4) * 60) * 100} /><small>{Math.round(todayMinutes / ((data.goal || 4) * 60) * 100)}% of your daily goal</small></div>
         <div className="sidebar-user"><div className="avatar">K</div><div className="user-text"><b>My study space</b><small>Keep showing up.</small></div><IconButton title="Toggle theme" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</IconButton></div></div>
     </aside>
     <main className="main-area">

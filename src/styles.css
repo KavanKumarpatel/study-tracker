@@ -434,3 +434,43 @@
   .theme-color-grid{grid-template-columns:1fr}
   .theme-preview{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Keep Settings easy to locate and allow the sidebar to scroll on shorter screens */
+.sidebar{
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--line) transparent;
+}
+.sidebar::-webkit-scrollbar{width:5px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.sidebar-bottom{flex-shrink:0;margin-top:auto;padding-top:12px}
+.sidebar-preferences{margin-bottom:12px}
+.sidebar-settings-link{
+  width:100%;
+  height:40px;
+  border:1px solid var(--line);
+  background:var(--panel2);
+  color:var(--text);
+  font-size:11px;
+  font-weight:700;
+}
+.sidebar-settings-link:hover{
+  border-color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 10%,var(--panel));
+}
+.sidebar-settings-link.active{
+  border-color:color-mix(in srgb,var(--accent) 38%,var(--line));
+  background:color-mix(in srgb,var(--accent) 14%,var(--panel));
+  color:var(--accent);
+}
+.sidebar-settings-link svg:last-child{margin-left:auto;color:var(--muted)}
+@media(max-height:760px){
+  .sidebar{padding-top:14px;padding-bottom:10px}
+  .brand-row{padding-bottom:14px}
+  .quick-add{margin-bottom:14px}
+  .nav-group{margin-bottom:10px}
+  .daily-goal-card{padding:9px;margin-bottom:8px}
+}
