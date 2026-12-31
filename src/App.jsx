@@ -326,9 +326,70 @@ function shiftMonth(month, delta) {
   return current.getFullYear() + '-' + String(current.getMonth() + 1).padStart(2, '0')
 }
 
+
+const DAILY_QUOTE_STARTS = [
+  'Your future grows stronger each time you ',
+  'Your preparation moves forward whenever you ',
+  'Confidence is earned when you ',
+  'Difficult subjects become manageable when you ',
+  'Your goals come closer every time you ',
+  'Discipline is built each time you ',
+  'Progress becomes visible when you ',
+  'An ordinary day becomes meaningful when you ',
+  'Hard work compounds when you ',
+  'Strong habits take shape when you ',
+  'Real learning happens when you ',
+  'Your next breakthrough may begin when you ',
+  'Your focus gets sharper when you ',
+  'Small wins become big results when you ',
+  'Today becomes productive when you ',
+  'Your future self benefits whenever you ',
+  'A challenging topic feels less intimidating when you ',
+  'Consistency grows stronger each time you ',
+  'The effort you invest matters when you ',
+  'Great results become possible when you '
+]
+const DAILY_QUOTE_ENDINGS = [
+  'show up even when motivation is quiet.',
+  'finish one planned task before starting another.',
+  'revise what you learned instead of only collecting notes.',
+  'turn a weak topic into focused practice.',
+  'learn from a mistake and apply the lesson.',
+  'protect your study time from avoidable distractions.',
+  'solve the next question with patience and care.',
+  'begin again instead of giving up after a slow day.',
+  'measure progress by action rather than mood.',
+  'ask one more question when a concept is unclear.',
+  'practice until the method becomes familiar.',
+  'choose a steady pace you can sustain.',
+  'review your errors and turn them into a better plan.',
+  'give your best attention to the task in front of you.',
+  'keep going before the results become visible.',
+  'balance hard work with the rest that keeps you strong.',
+  "complete today's priority, even if it is a small one.",
+  'focus on understanding instead of only finishing pages.',
+  'turn the time you have into meaningful progress.',
+  'stay committed to the process you chose.'
+]
+function getDailyQuote(date) {
+  const dayNumber = Math.floor(Date.parse(date + 'T00:00:00Z') / 86400000)
+  const quoteIndex = ((dayNumber % 400) + 400) % 400
+  return DAILY_QUOTE_STARTS[Math.floor(quoteIndex / DAILY_QUOTE_ENDINGS.length)] + DAILY_QUOTE_ENDINGS[quoteIndex % DAILY_QUOTE_ENDINGS.length]
+}
+
 export default function App() {
   const [data, setData] = useState(readStore)
   const [page, setPage] = useState('Overview')
+  const [today, setToday] = useState(todayKey())
+  useEffect(() => {
+    const refreshDate = () => setToday(todayKey())
+    const interval = window.setInterval(refreshDate, 60000)
+    window.addEventListener('focus', refreshDate)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refreshDate)
+    }
+  }, [])
   const [routineDate, setRoutineDate] = useState(todayKey())
   const [routineCalendarMonth, setRoutineCalendarMonth] = useState(todayKey().slice(0, 7))
   const [routinePartialBlockId, setRoutinePartialBlockId] = useState(null)
@@ -395,7 +456,7 @@ export default function App() {
   const [timerMode, setTimerMode] = useState('Focus')
   const [timeLeft, setTimeLeft] = useState(25 * 60)
   const [running, setRunning] = useState(false)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 800px)').matches))
   const [githubToken, setGithubToken] = useState(() => { try { return sessionStorage.getItem('studyflow-github-token') || '' } catch { return '' } })
   const [githubTokenDraft, setGithubTokenDraft] = useState('')
   const [githubReady, setGithubReady] = useState(false)
@@ -572,7 +633,14 @@ export default function App() {
     ...SEED,
     ...remote,
     projects: Array.isArray(remote.projects) && remote.projects.length ? remote.projects : DEFAULT_PROJECTS,
-    tasks: Array.isArray(remote.tasks) ? remote.tasks : [],
+    tasks: Array.isArray(remote.tasks) ? remote.tasks.map(task => ({
+      ...task,
+      dueDate: task.dueDate !== undefined ? task.dueDate : (task.date || ''),
+      priority: task.priority || 'medium',
+      details: task.details || '',
+      subtasks: Array.isArray(task.subtasks) ? task.subtasks : [],
+      status: task.status || 'Pending'
+    })) : [],
     sessions: Array.isArray(remote.sessions) ? remote.sessions : [],
     notes: Array.isArray(remote.notes) ? remote.notes : [],
     subjects: Array.isArray(remote.subjects) ? remote.subjects : SEED.subjects,
@@ -721,12 +789,15 @@ export default function App() {
   }, [running])
   useEffect(() => { if (running && timeLeft === 0) { setRunning(false); setNotice('Focus session finished. Save it to your study history.') } }, [running, timeLeft])
 
-  const today = todayKey()
   const routineStartDate = data.routineStartDate || today
   const routineDayBlocks = getRoutineBlocks(routineDate)
   const routineDayLogs = data.routineLogs?.[routineDate] || {}
   const routineStatuses = routineDayBlocks.map(block => ({ ...block, status: getRoutineBlockStatus(block, routineDate, routineDayLogs[block.id], routineStartDate, today) }))
   const routineSummary = getRoutineSummary(routineDate, routineDayBlocks, routineDayLogs, routineStartDate, today)
+  const todayRoutineBlocks = getRoutineBlocks(today)
+  const todayRoutineSummary = getRoutineSummary(today, todayRoutineBlocks, data.routineLogs?.[today] || {}, routineStartDate, today)
+  const dailyMotivationQuote = getDailyQuote(today)
+  const formattedToday = new Date(today + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const routineWeek = getRoutineWeek(routineDate)
   const routineCalendarCells = getRoutineMonthCells(routineCalendarMonth)
   const routineCalendarLabel = new Date(routineCalendarMonth + '-01T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
@@ -770,7 +841,7 @@ export default function App() {
   }, [data.tasks, page, activeProjectId, taskFilter, taskSort, search, today])
 
   const projectById = id => projects.find(p => p.id === id) || projects.find(p => p.id === 'inbox')
-  const setPageTo = (next, projectId = null) => { setPage(next); setActiveProjectId(projectId); setSearch(''); setTaskFilter('All') }
+  const setPageTo = (next, projectId = null) => { setPage(next); setActiveProjectId(projectId); setSearch(''); setTaskFilter('All'); if (window.matchMedia?.('(max-width: 800px)').matches) setSidebarCollapsed(true) }
   const updateTaskStatus = (id, status) => setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === id ? { ...t, status, completedAt: status === 'Completed' ? todayKey() : null } : t) }))
   const deleteTask = id => { if (window.confirm('Delete this task?')) setData(d => ({ ...d, tasks: d.tasks.filter(t => t.id !== id) })) }
   const toggleSubtask = (taskId, subId) => setData(d => ({ ...d, tasks: d.tasks.map(t => t.id === taskId ? { ...t, subtasks: (t.subtasks || []).map(s => s.id === subId ? { ...s, done: !s.done } : s) } : t) }))
