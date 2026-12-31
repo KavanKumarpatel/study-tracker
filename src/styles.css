@@ -638,3 +638,40 @@ h1{font-size:25px}
   .routine-calendar-day{font-size:8px;border-radius:4px}
   .routine-calendar-legend{gap:6px}
 }
+
+/* Simple, touch-friendly Partial percentage editor */
+.routine-partial-editor{
+  display:grid;
+  gap:9px;
+  width:100%;
+  margin-top:5px;
+  padding:11px;
+  border:1px solid color-mix(in srgb,var(--orange) 35%,var(--line));
+  border-radius:9px;
+  background:color-mix(in srgb,var(--orange) 7%,var(--panel));
+}
+.routine-partial-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.routine-partial-editor-head b,.routine-partial-editor-head small{display:block}
+.routine-partial-editor-head b{color:var(--text);font-size:9px}
+.routine-partial-editor-head small{margin-top:3px;color:var(--muted);font-size:8px;line-height:1.45}
+.routine-partial-editor-head strong{color:var(--orange);font:800 22px Manrope;font-variant-numeric:tabular-nums}
+.routine-partial-slider{width:100%;height:6px;accent-color:var(--custom-primary);cursor:pointer}
+.routine-percent-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.routine-percent-presets button{min-height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);font-size:9px;font-weight:700;cursor:pointer}
+.routine-percent-presets button:hover,.routine-percent-presets button.active{border-color:var(--custom-primary);background:color-mix(in srgb,var(--custom-primary) 15%,var(--panel));color:var(--accent)}
+.routine-partial-example{display:flex;align-items:flex-start;gap:6px;color:var(--muted);font-size:8px;line-height:1.5}
+.routine-partial-example svg{flex:none;color:var(--accent)}
+.routine-partial-example b{color:var(--text)}
+.routine-partial-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.routine-partial-actions .button{min-height:32px;padding:0 11px;font-size:9px}
+.routine-status-side{min-width:0}
+.routine-block:has(.routine-partial-editor){grid-template-columns:145px minmax(0,1fr) minmax(210px,245px)}
+@media(max-width:720px){
+  .routine-block:has(.routine-partial-editor){grid-template-columns:minmax(0,1fr)}
+  .routine-block:has(.routine-partial-editor) .routine-partial-editor{grid-column:1}
+  .routine-partial-actions .button{flex:1}
+}
+@media(max-width:520px){
+  .routine-partial-editor{padding:10px}
+  .routine-partial-actions{display:grid;grid-template-columns:1fr 1.5fr}
+}

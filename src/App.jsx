@@ -239,7 +239,18 @@ function getRoutineBlocks(date) {
   const day = new Date(date + 'T12:00:00').getDay()
   return CCE_ROUTINE[day] || []
 }
-function getRoutineBlockStatus(block, date, savedStatus, routineStartDate, today) {
+function getRoutineEntryStatus(entry) {
+  return entry && typeof entry === 'object' ? entry.status : entry
+}
+function getRoutinePercent(entry) {
+  if (entry && typeof entry === 'object' && entry.status === 'partial') {
+    const percent = Number(entry.percent)
+    return Number.isFinite(percent) ? Math.max(1, Math.min(99, Math.round(percent))) : 50
+  }
+  return 50
+}
+function getRoutineBlockStatus(block, date, savedEntry, routineStartDate, today) {
+  const savedStatus = getRoutineEntryStatus(savedEntry)
   if (savedStatus) return savedStatus
   if (date < routineStartDate) return 'not-started'
   if (date > today) return 'upcoming'
@@ -257,7 +268,18 @@ function getRoutineSummary(date, blocks, logs, routineStartDate, today) {
   const missed = states.filter(status => status === 'missed').length
   const notStarted = states.filter(status => status === 'not-started').length
   const scored = done + partial + missed
-  return { done, partial, missed, notStarted, scored, pending: states.length - scored - notStarted, score: scored ? Math.round((done + partial * 0.5) / scored * 100) : null }
+  const earnedPoints = blocks.reduce((total, block) => {
+    const status = getRoutineBlockStatus(block, date, logs?.[block.id], routineStartDate, today)
+    if (status === 'done') return total + 100
+    if (status === 'partial') return total + getRoutinePercent(logs?.[block.id])
+    return total
+  }, 0)
+  return {
+    done, partial, missed, notStarted, scored,
+    pending: states.length - scored - notStarted,
+    earnedPoints,
+    score: scored ? Math.round(earnedPoints / scored) : null
+  }
 }
 function getRoutineWeek(date) {
   const start = new Date(date + 'T12:00:00')
@@ -289,6 +311,8 @@ export default function App() {
   const [page, setPage] = useState('Overview')
   const [routineDate, setRoutineDate] = useState(todayKey())
   const [routineCalendarMonth, setRoutineCalendarMonth] = useState(todayKey().slice(0, 7))
+  const [routinePartialBlockId, setRoutinePartialBlockId] = useState(null)
+  const [routinePartialValue, setRoutinePartialValue] = useState(50)
   const [activeProjectId, setActiveProjectId] = useState(null)
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('studyflow-theme') || 'dark' } catch { return 'dark' }
@@ -784,12 +808,17 @@ export default function App() {
   }
   const [timerSubject, setSubjectForTimer] = useState('Computer Science')
   const changeTimerMode = mode => { setTimerMode(mode); setRunning(false); setTimeLeft((mode === 'Focus' ? 25 : mode === 'Short break' ? 5 : 15) * 60) }
-  const setRoutineStatus = (blockId, status) => {
+  const setRoutineStatus = (blockId, status, percent = 50) => {
     setData(current => {
       const logs = { ...(current.routineLogs || {}) }
       const dayLogs = { ...(logs[routineDate] || {}) }
-      if (status) dayLogs[blockId] = status
-      else delete dayLogs[blockId]
+      if (status === 'partial') {
+        dayLogs[blockId] = { status: 'partial', percent: Math.max(1, Math.min(99, Math.round(Number(percent) || 50))) }
+      } else if (status) {
+        dayLogs[blockId] = status
+      } else {
+        delete dayLogs[blockId]
+      }
       logs[routineDate] = dayLogs
       return {
         ...current,
@@ -801,6 +830,7 @@ export default function App() {
   const selectRoutineDate = date => {
     setRoutineDate(date)
     setRoutineCalendarMonth(date.slice(0, 7))
+    setRoutinePartialBlockId(null)
   }
   const saveFocusSession = () => {
     const planned = timerMode === 'Focus' ? 25 : timerMode === 'Short break' ? 5 : 15
@@ -913,13 +943,28 @@ export default function App() {
               <div className="routine-block-time"><span>{String(index + 1).padStart(2, '0')}</span><b>{block.time}</b></div>
               <div className="routine-block-detail"><h4>{block.title}</h4><p>{block.detail} · {block.minutes === 25 ? '20–30 min target' : durationLabel(block.minutes)}</p></div>
               <div className="routine-status-side">
-                <span className={'routine-status-label ' + block.status}>{block.status === 'done' ? 'Done' : block.status === 'partial' ? 'Partial' : block.status === 'missed' ? 'Missed' : block.status === 'in-progress' ? 'In progress' : block.status === 'not-started' ? 'Not tracked' : 'Upcoming'}</span>
+                <span className={'routine-status-label ' + block.status}>{block.status === 'done' ? 'Done · 100%' : block.status === 'partial' ? 'Partial · ' + getRoutinePercent(routineDayLogs[block.id]) + '%' : block.status === 'missed' ? 'Missed · 0%' : block.status === 'in-progress' ? 'In progress' : block.status === 'not-started' ? 'Not tracked' : 'Upcoming'}</span>
                 <div className="routine-mark-actions">
-                  <button className={block.status === 'done' ? 'selected done' : ''} onClick={() => setRoutineStatus(block.id, 'done')} aria-pressed={block.status === 'done'}>Done</button>
-                  <button className={block.status === 'partial' ? 'selected partial' : ''} onClick={() => setRoutineStatus(block.id, 'partial')} aria-pressed={block.status === 'partial'}>Partial</button>
-                  <button className={block.status === 'missed' ? 'selected missed' : ''} onClick={() => setRoutineStatus(block.id, 'missed')} aria-pressed={block.status === 'missed'}>Missed</button>
+                  <button className={block.status === 'done' ? 'selected done' : ''} onClick={() => { setRoutineStatus(block.id, 'done'); setRoutinePartialBlockId(null) }} aria-pressed={block.status === 'done'}>Done</button>
+                  <button className={block.status === 'partial' ? 'selected partial' : ''} onClick={() => { setRoutinePartialBlockId(block.id); setRoutinePartialValue(getRoutinePercent(routineDayLogs[block.id])) }} aria-pressed={block.status === 'partial'}>Partial</button>
+                  <button className={block.status === 'missed' ? 'selected missed' : ''} onClick={() => { setRoutineStatus(block.id, 'missed'); setRoutinePartialBlockId(null) }} aria-pressed={block.status === 'missed'}>Missed</button>
                 </div>
-                {routineDayLogs[block.id] && <button className="routine-reset-link" onClick={() => setRoutineStatus(block.id, null)}>Reset status</button>}
+                {routinePartialBlockId === block.id && <div className="routine-partial-editor">
+                  <div className="routine-partial-editor-head">
+                    <div><b>How much did you complete?</b><small>Estimate the planned work you finished, not just the time you sat.</small></div>
+                    <strong>{routinePartialValue}%</strong>
+                  </div>
+                  <input className="routine-partial-slider" type="range" min="1" max="99" step="1" value={routinePartialValue} onChange={event => setRoutinePartialValue(Number(event.target.value))} aria-label="Partial completion percentage"/>
+                  <div className="routine-percent-presets">
+                    {[25, 50, 75, 90].map(value => <button type="button" key={value} className={routinePartialValue === value ? 'active' : ''} onClick={() => setRoutinePartialValue(value)}>{value}%</button>)}
+                  </div>
+                  <div className="routine-partial-example"><Info size={13}/><span>Example: 6 of 10 planned questions, pages or subtopics completed = <b>60%</b>.</span></div>
+                  <div className="routine-partial-actions">
+                    <button type="button" className="button button-outline" onClick={() => setRoutinePartialBlockId(null)}>Cancel</button>
+                    <button type="button" className="button button-primary" onClick={() => { setRoutineStatus(block.id, 'partial', routinePartialValue); setRoutinePartialBlockId(null) }}>Save {routinePartialValue}% Partial</button>
+                  </div>
+                </div>}
+                {routineDayLogs[block.id] && <button className="routine-reset-link" onClick={() => { setRoutineStatus(block.id, null); setRoutinePartialBlockId(null) }}>Reset status</button>}
               </div>
             </article>)}
           </div>
@@ -968,7 +1013,7 @@ export default function App() {
         </div>
 
         <section className="routine-guidance">
-          <div><Info size={16}/><span><b>How the score works:</b> Done = 100% of a block, Partial = 50%, Missed = 0%. Upcoming blocks are excluded until their end time. Rest and sleep are never included.</span></div>
+          <div><Info size={16}/><span><b>How the score works:</b> Done = 100%, Partial = your chosen 1–99%, Missed = 0%. The daily score is the average of the percentage earned across all blocks due or marked. Rest and sleep are never included.</span></div>
           <p><b>Timetable note:</b> Your PDF lists sleep as 11 PM–3 AM in the header, but its footer recommends 11 PM–5 AM. This tracker leaves sleep out of the score so that discrepancy does not distort your daily progress.</p>
         </section>
       </div>}
