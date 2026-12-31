@@ -20,10 +20,10 @@ const DEFAULT_THEME_COLORS = {
     success: '#5de0bd', warning: '#ffc078'
   },
   light: {
-    primary: '#6846dc', secondary: '#168f9b', accent: '#6846dc',
-    background: '#f4f1ff', surface: '#ffffff', surfaceAlt: '#f0edff',
-    text: '#251d42', muted: '#71688e', border: '#ded7f2',
-    success: '#087f68', warning: '#b96516'
+    primary: '#1a73e8', secondary: '#34a853', accent: '#1a73e8',
+    background: '#f8f9fa', surface: '#ffffff', surfaceAlt: '#f1f3f4',
+    text: '#202124', muted: '#5f6368', border: '#dadce0',
+    success: '#188038', warning: '#e37400'
   }
 }
 const THEME_PRESETS = {
@@ -34,7 +34,7 @@ const THEME_PRESETS = {
     Sunset: { primary: '#e16b82', secondary: '#e69b43', accent: '#ffb2a1', background: '#1d101a', surface: '#2a1927', surfaceAlt: '#3b2335', text: '#fff2f1', muted: '#d1aeb5', border: '#60374c', success: '#70d4ad', warning: '#ffc16b' }
   },
   light: {
-    Violet: { ...DEFAULT_THEME_COLORS.light },
+    Google: { ...DEFAULT_THEME_COLORS.light },
     Ocean: { primary: '#237cc9', secondary: '#12a6a6', accent: '#176a9d', background: '#edf7ff', surface: '#ffffff', surfaceAlt: '#e4f2fb', text: '#16314a', muted: '#55728a', border: '#c9dfef', success: '#087c64', warning: '#a85b12' },
     Emerald: { primary: '#16865f', secondary: '#76a82f', accent: '#16764f', background: '#eff8f0', surface: '#ffffff', surfaceAlt: '#e5f2e7', text: '#183b2b', muted: '#5e7b69', border: '#cce3d1', success: '#087c54', warning: '#a85d12' },
     Sunset: { primary: '#c94f70', secondary: '#dc8833', accent: '#ad3e61', background: '#fff3ef', surface: '#ffffff', surfaceAlt: '#ffe9e3', text: '#482638', muted: '#8a6470', border: '#efd0ce', success: '#087c64', warning: '#a85b12' }
@@ -53,14 +53,34 @@ const THEME_COLOR_FIELDS = [
   ['success', 'Success color', 'Completed and positive states'],
   ['warning', 'Warning color', 'In-progress and warning states']
 ]
+const THEME_PALETTE_VERSION = 'google-light-v1'
 const readThemeColors = () => {
   try {
     const saved = JSON.parse(localStorage.getItem('studyflow-theme-colors') || '{}')
+    const paletteVersion = localStorage.getItem('studyflow-theme-palette-version')
+    const useSavedLight = paletteVersion === THEME_PALETTE_VERSION
     const valid = value => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
-    const merge = mode => Object.fromEntries(Object.entries(DEFAULT_THEME_COLORS[mode]).map(([key, fallback]) => [key, valid(saved?.[mode]?.[key]) ? saved[mode][key] : fallback]))
+    const merge = mode => Object.fromEntries(Object.entries(DEFAULT_THEME_COLORS[mode]).map(([key, fallback]) => [
+      key,
+      (mode === 'light' && !useSavedLight) ? fallback : (valid(saved?.[mode]?.[key]) ? saved[mode][key] : fallback)
+    ]))
+    if (!useSavedLight) localStorage.setItem('studyflow-theme-palette-version', THEME_PALETTE_VERSION)
     return { dark: merge('dark'), light: merge('light') }
   } catch {
     return { dark: { ...DEFAULT_THEME_COLORS.dark }, light: { ...DEFAULT_THEME_COLORS.light } }
+  }
+}
+const readThemeMode = () => {
+  try {
+    const version = localStorage.getItem('studyflow-theme-default-version')
+    if (version !== THEME_PALETTE_VERSION) {
+      localStorage.setItem('studyflow-theme-default-version', THEME_PALETTE_VERSION)
+      localStorage.setItem('studyflow-theme', 'light')
+      return 'light'
+    }
+    return localStorage.getItem('studyflow-theme') || 'light'
+  } catch {
+    return 'light'
   }
 }
 const dateKey = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
@@ -314,9 +334,7 @@ export default function App() {
   const [routinePartialBlockId, setRoutinePartialBlockId] = useState(null)
   const [routinePartialValue, setRoutinePartialValue] = useState(50)
   const [activeProjectId, setActiveProjectId] = useState(null)
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('studyflow-theme') || 'dark' } catch { return 'dark' }
-  })
+  const [theme, setTheme] = useState(readThemeMode)
   useEffect(() => {
     try { localStorage.setItem('studyflow-theme', theme) } catch {}
   }, [theme])
@@ -1061,7 +1079,7 @@ export default function App() {
             <div><span className="theme-kicker">PERSONALIZE WORKSPACE</span><h3>Theme Customizer</h3><p>Choose your colors, review the preview, then select Apply Theme. Unapplied edits will not change your workspace.</p></div>
             <button className="button button-outline theme-reset" onClick={resetThemeColors}>Reset {theme} colors</button>
           </div>
-          <div className="theme-mode-note"><span className={'theme-mode-dot ' + theme} /> Editing <b>{theme === 'dark' ? 'Dark theme' : 'Light theme'}</b>. Each mode keeps its own color settings.</div>
+          <div className="theme-mode-note"><span className={'theme-mode-dot ' + theme} /> Editing <b>{theme === 'dark' ? 'Dark theme' : 'Google-style Light theme'}</b>. Each mode keeps its own color settings.</div>
           <div className="theme-presets">
             {Object.entries(THEME_PRESETS[theme]).map(([name, preset]) => <button key={name} className={'theme-preset ' + (THEME_COLOR_FIELDS.every(([key]) => draftThemeColors[key] === preset[key]) ? 'selected' : '')} onClick={() => applyThemePreset(name)}>
               <span className="theme-preset-swatches"><i style={{ background: preset.primary }} /><i style={{ background: preset.secondary }} /><i style={{ background: preset.background }} /><i style={{ background: preset.surface }} /></span><b>{name}</b>

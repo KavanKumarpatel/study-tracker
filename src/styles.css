@@ -675,3 +675,282 @@ h1{font-size:25px}
   .routine-partial-editor{padding:10px}
   .routine-partial-actions{display:grid;grid-template-columns:1fr 1.5fr}
 }
+
+
+/* Google-inspired light workspace: Material-style neutrals, blue actions and calm surfaces */
+.app-shell.light{
+  --bg:#f8f9fa;
+  --panel:#ffffff;
+  --panel2:#f1f3f4;
+  --panel3:#e8eaed;
+  --text:#202124;
+  --muted:#5f6368;
+  --faint:#80868b;
+  --line:#dadce0;
+  --accent:#1a73e8;
+  --blue:#1a73e8;
+  --green:#188038;
+  --orange:#e37400;
+  --purple:#5f6368;
+  background:#f8f9fa;
+  color:#202124;
+  color-scheme:light;
+}
+.app-shell.light .sidebar{
+  background:#fff;
+  border-right:1px solid #dadce0;
+  box-shadow:1px 0 2px #20212408;
+}
+.app-shell.light .brand-mark{
+  background:#1a73e8;
+  box-shadow:none;
+}
+.app-shell.light .brand-copy b{color:#202124}
+.app-shell.light .quick-add{
+  background:#e8f0fe;
+  border:1px solid #d2e3fc;
+  color:#1967d2;
+  border-radius:8px;
+}
+.app-shell.light .quick-add:hover{background:#d2e3fc}
+.app-shell.light .nav-item{color:#5f6368}
+.app-shell.light .nav-item:hover{
+  background:#f1f3f4;
+  color:#202124;
+}
+.app-shell.light .nav-item.active{
+  background:#e8f0fe;
+  color:#1967d2;
+  box-shadow:inset 3px 0 #1a73e8;
+}
+.app-shell.light .project-nav-item.active{
+  color:#1967d2;
+  background:#e8f0fe;
+}
+.app-shell.light .hero-banner{
+  background:linear-gradient(110deg,#e8f0fe 0%,#f8f9fa 58%,#e6f4ea 100%);
+  border:1px solid #d2e3fc;
+  box-shadow:none;
+}
+.app-shell.light .hero-banner h2{color:#202124}
+.app-shell.light .hero-banner h2 span{color:#1a73e8}
+.app-shell.light .hero-banner p,.app-shell.light .hero-banner .eyebrow{color:#5f6368}
+.app-shell.light .hero-link{color:#1967d2}
+.app-shell.light .hero-book{
+  background:#1a73e8;
+  box-shadow:0 5px 14px #1a73e82a;
+}
+.app-shell.light .hero-orbit{border-color:#1a73e833}
+.app-shell.light .hero-star{color:#f9ab00}
+.app-shell.light .button-primary{
+  background:#1a73e8;
+  border-color:#1a73e8;
+  color:#fff;
+  box-shadow:0 1px 2px #20212424;
+}
+.app-shell.light .button-primary:hover{
+  background:#1765cc;
+  border-color:#1765cc;
+  box-shadow:0 2px 5px #20212426;
+}
+.app-shell.light .button-outline{
+  background:#fff;
+  border:1px solid #dadce0;
+  color:#1967d2;
+  box-shadow:none;
+}
+.app-shell.light .button-outline:hover{
+  background:#f8f9fa;
+  border-color:#bdc1c6;
+}
+.app-shell.light .top-theme{
+  background:#fef7e0;
+  border-color:#fce8b2;
+  color:#b06000;
+}
+.app-shell.light .surface,
+.app-shell.light .stat-card,
+.app-shell.light .project-card,
+.app-shell.light .github-storage-card,
+.app-shell.light .notes-drive-settings{
+  background:#fff;
+  border:1px solid #dadce0;
+  box-shadow:0 1px 2px #2021240a;
+}
+.app-shell.light .surface:hover,
+.app-shell.light .stat-card:hover,
+.app-shell.light .project-card:hover{
+  box-shadow:0 2px 6px #20212412;
+}
+.app-shell.light .stat-icon.blue{background:#e8f0fe;color:#1a73e8}
+.app-shell.light .stat-icon.green{background:#e6f4ea;color:#188038}
+.app-shell.light .stat-icon.orange{background:#fef7e0;color:#e37400}
+.app-shell.light .stat-icon.purple{background:#f1f3f4;color:#5f6368}
+.app-shell.light .weekly-chart .chart-bar.current,
+.app-shell.light .time-bar.today{
+  background:#1a73e8;
+}
+.app-shell.light .countdown-panel{
+  background:linear-gradient(125deg,#e8f0fe,#f1f3f4);
+  border-color:#d2e3fc;
+}
+.app-shell.light .focus-main,
+.app-shell.light .focus-side .surface{
+  background:#fff;
+}
+.app-shell.light input,
+.app-shell.light textarea,
+.app-shell.light select{
+  background:#fff;
+  color:#202124;
+  border-color:#dadce0;
+}
+.app-shell.light input:focus,
+.app-shell.light textarea:focus,
+.app-shell.light select:focus{
+  border-color:#1a73e8;
+  box-shadow:0 0 0 2px #1a73e826;
+  outline:none;
+}
+.app-shell.light .github-storage-card,
+.app-shell.light .notes-drive-settings{
+  background:#fff;
+  border-color:#dadce0;
+}
+.app-shell.light .notes-topbar{
+  background:#f8f9fa;
+  border-color:#dadce0;
+}
+.app-shell.light .note-editor{
+  background:#fff;
+  border-color:#dadce0;
+}
+.app-shell.light .theme-customizer{
+  background:#fff;
+  border-color:#dadce0;
+  box-shadow:0 1px 3px #2021240c;
+}
+.app-shell.light .theme-preset{
+  background:#fff;
+  border-color:#dadce0;
+}
+.app-shell.light .theme-preset:hover,
+.app-shell.light .theme-preset.selected{
+  background:#e8f0fe;
+  border-color:#1a73e8;
+}
+.app-shell.light .theme-preview{
+  background:#f1f3f4;
+  border-color:#dadce0;
+}
+.app-shell.light .theme-preview-primary{background:#1a73e8}
+.app-shell.light .theme-preview-secondary{background:#34a853}
+.app-shell.light .theme-preview-chip{
+  color:#1967d2;
+  background:#e8f0fe;
+}
+.app-shell.light .routine-intro{
+  background:linear-gradient(110deg,#e8f0fe,#fff);
+  border-color:#d2e3fc;
+}
+.app-shell.light .routine-score-card{
+  background:#fff;
+  border-color:#dadce0;
+}
+.app-shell.light .routine-score-main{
+  background:#e8f0fe;
+  border-color:#d2e3fc;
+}
+.app-shell.light .routine-score-main strong{color:#1a73e8}
+.app-shell.light .routine-day-panel,
+.app-shell.light .routine-week-chart,
+.app-shell.light .routine-calendar-panel,
+.app-shell.light .routine-guidance{
+  background:#fff;
+  border-color:#dadce0;
+}
+.app-shell.light .routine-block{
+  background:#fff;
+  border-color:#dadce0;
+}
+.app-shell.light .routine-block-time>span,
+.app-shell.light .routine-calendar-day.heat-none{
+  background:#f1f3f4;
+}
+.app-shell.light .routine-status-label.done,
+.app-shell.light .routine-mark-actions button.selected.done{
+  color:#188038;
+  background:#e6f4ea;
+  border-color:#ceead6;
+}
+.app-shell.light .routine-status-label.partial,
+.app-shell.light .routine-mark-actions button.selected.partial{
+  color:#b06000;
+  background:#fef7e0;
+  border-color:#fce8b2;
+}
+.app-shell.light .routine-status-label.missed,
+.app-shell.light .routine-mark-actions button.selected.missed{
+  color:#c5221f;
+  background:#fce8e6;
+  border-color:#f4c7c3;
+}
+.app-shell.light .routine-calendar-day.heat-zero{background:#fce8e6;color:#c5221f}
+.app-shell.light .routine-calendar-day.heat-low{background:#fef7e0;color:#8a4b00}
+.app-shell.light .routine-calendar-day.heat-medium{background:#e8f0fe;color:#174ea6}
+.app-shell.light .routine-calendar-day.heat-high{background:#188038;color:#fff}
+.app-shell.light .routine-calendar-legend .heat-zero{background:#f4c7c3}
+.app-shell.light .routine-calendar-legend .heat-low{background:#fce8b2}
+.app-shell.light .routine-calendar-legend .heat-medium{background:#a8c7fa}
+.app-shell.light .routine-calendar-legend .heat-high{background:#188038}
+.app-shell.light .routine-bar-track{background:#f1f3f4}
+.app-shell.light .routine-bar-track i{
+  background:linear-gradient(180deg,#4285f4,#1a73e8);
+}
+.app-shell.light .routine-partial-editor{
+  background:#fef7e0;
+  border-color:#fce8b2;
+}
+.app-shell.light .routine-percent-presets button.active{
+  color:#1967d2;
+  background:#e8f0fe;
+  border-color:#1a73e8;
+}
+.app-shell.light .routine-logic-note,
+.app-shell.light .routine-info-note{
+  background:#f8f9fa;
+  border-color:#dadce0;
+}
+.app-shell.light .project-investment-track{background:#f1f3f4}
+.app-shell.light .project-investment-track i{
+  background:linear-gradient(90deg,#1a73e8,#34a853)!important;
+}
+.app-shell.light .project-investment-summary{background:#f1f3f4}
+.app-shell.light .daily-activity-meter{background:#f1f3f4}
+.app-shell.light .daily-activity-meter i{
+  background:linear-gradient(90deg,#1a73e8,#34a853);
+}
+.app-shell.light .tracked-site-label{
+  background:#e6f4ea;
+  border-color:#ceead6;
+  color:#188038;
+}
+.app-shell.light .theme-apply-button{
+  background:#1a73e8;
+}
+.app-shell.light .theme-apply-button:disabled{
+  background:#bdc1c6;
+  border-color:#bdc1c6;
+}
+.app-shell.light .app-footer{color:#80868b}
+.app-shell.light .sidebar-settings-link{
+  background:#f1f3f4;
+  color:#1967d2;
+  border-color:#dadce0;
+}
+.app-shell.light .sidebar-settings-link.active{
+  background:#e8f0fe;
+  color:#1967d2;
+  border-color:#d2e3fc;
+}
+.app-shell.light .toggle-switch.enabled{background:#188038}
