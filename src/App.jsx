@@ -100,6 +100,8 @@ function readStore() {
     }))
     return { ...SEED, ...saved, projects, tasks, sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
       notes: Array.isArray(saved.notes) ? saved.notes : [],
+      routineLogs: saved.routineLogs && typeof saved.routineLogs === 'object' ? saved.routineLogs : {},
+      routineStartDate: saved.routineStartDate || todayKey(),
       driveFolder: saved.driveFolder || null }
   } catch {
     return { ...SEED, projects: DEFAULT_PROJECTS, tasks: SEED.tasks, sessions: [] }
@@ -175,9 +177,118 @@ function ProjectCard({ project, tasks, sessions, onOpen, onEdit }) {
     <div className="project-card-footer"><span><ListTodo size={13} />{tasks.filter(t => t.status !== 'Completed').length} active</span><span><Clock3 size={13} />{durationLabel(mins)}</span></div>
   </article>
 }
+
+const CCE_ROUTINE = {
+  1: [
+    { id: 'early-core', time: '3:00–5:00 AM', start: 180, end: 300, title: 'Polity', detail: 'Core subject', minutes: 120 },
+    { id: 'morning-2', time: '5:30–7:00 AM', start: 330, end: 420, title: 'Yojana', detail: 'Government schemes and analysis', minutes: 90 },
+    { id: 'morning-3', time: '7:15–9:00 AM', start: 435, end: 540, title: 'Gujarat History', detail: 'State history and revision notes', minutes: 105 },
+    { id: 'work-lecture', time: 'During 9:00 AM–9:00 PM', start: 540, end: 1260, title: '20–30 minute lecture', detail: 'Fit one lecture into a work break', minutes: 25 },
+    { id: 'evening-revision', time: '9:00–10:00 PM', start: 1260, end: 1320, title: 'Revision', detail: 'Revise the day’s topics', minutes: 60 },
+    { id: 'bank-practice', time: '10:00–11:00 PM', start: 1320, end: 1380, title: 'Bank: Maths & Reasoning', detail: 'Daily bank-exam practice', minutes: 60 }
+  ],
+  2: [
+    { id: 'early-core', time: '3:00–5:00 AM', start: 180, end: 300, title: 'Economy', detail: 'Core subject', minutes: 120 },
+    { id: 'morning-2', time: '5:30–7:00 AM', start: 330, end: 420, title: 'Current Affairs', detail: 'Daily current affairs', minutes: 90 },
+    { id: 'morning-3', time: '7:15–9:00 AM', start: 435, end: 540, title: 'Ethics', detail: 'Concepts and case studies', minutes: 105 },
+    { id: 'work-lecture', time: 'During 9:00 AM–9:00 PM', start: 540, end: 1260, title: '20–30 minute lecture', detail: 'Fit one lecture into a work break', minutes: 25 },
+    { id: 'evening-revision', time: '9:00–10:00 PM', start: 1260, end: 1320, title: 'Revision', detail: 'Revise the day’s topics', minutes: 60 },
+    { id: 'bank-practice', time: '10:00–11:00 PM', start: 1320, end: 1380, title: 'Bank: Maths & Reasoning', detail: 'Daily bank-exam practice', minutes: 60 }
+  ],
+  3: [
+    { id: 'early-core', time: '3:00–5:00 AM', start: 180, end: 300, title: 'Public Administration', detail: 'Core subject', minutes: 120 },
+    { id: 'morning-2', time: '5:30–7:00 AM', start: 330, end: 420, title: 'Yojana', detail: 'Government schemes and analysis', minutes: 90 },
+    { id: 'morning-3', time: '7:15–9:00 AM', start: 435, end: 540, title: 'Gujarat Geography', detail: 'State geography', minutes: 105 },
+    { id: 'work-lecture', time: 'During 9:00 AM–9:00 PM', start: 540, end: 1260, title: '20–30 minute lecture', detail: 'Fit one lecture into a work break', minutes: 25 },
+    { id: 'evening-revision', time: '9:00–10:00 PM', start: 1260, end: 1320, title: 'Revision', detail: 'Revise the day’s topics', minutes: 60 },
+    { id: 'bank-practice', time: '10:00–11:00 PM', start: 1320, end: 1380, title: 'Bank: Maths & Reasoning', detail: 'Daily bank-exam practice', minutes: 60 }
+  ],
+  4: [
+    { id: 'early-core', time: '3:00–5:00 AM', start: 180, end: 300, title: 'Polity', detail: 'Core subject', minutes: 120 },
+    { id: 'morning-2', time: '5:30–7:00 AM', start: 330, end: 420, title: 'Science, Environment & IT', detail: 'Science and technology block', minutes: 90 },
+    { id: 'morning-3', time: '7:15–9:00 AM', start: 435, end: 540, title: 'English', detail: 'Language practice', minutes: 105 },
+    { id: 'work-lecture', time: 'During 9:00 AM–9:00 PM', start: 540, end: 1260, title: '20–30 minute lecture', detail: 'Fit one lecture into a work break', minutes: 25 },
+    { id: 'evening-revision', time: '9:00–10:00 PM', start: 1260, end: 1320, title: 'Revision', detail: 'Revise the day’s topics', minutes: 60 },
+    { id: 'bank-practice', time: '10:00–11:00 PM', start: 1320, end: 1380, title: 'Bank: Maths & Reasoning', detail: 'Daily bank-exam practice', minutes: 60 }
+  ],
+  5: [
+    { id: 'early-core', time: '3:00–5:00 AM', start: 180, end: 300, title: 'Economy', detail: 'Core subject', minutes: 120 },
+    { id: 'morning-2', time: '5:30–7:00 AM', start: 330, end: 420, title: 'Yojana', detail: 'Government schemes and analysis', minutes: 90 },
+    { id: 'morning-3', time: '7:15–9:00 AM', start: 435, end: 540, title: 'Culture', detail: 'Art and culture', minutes: 105 },
+    { id: 'work-lecture', time: 'During 9:00 AM–9:00 PM', start: 540, end: 1260, title: '20–30 minute lecture', detail: 'Fit one lecture into a work break', minutes: 25 },
+    { id: 'evening-revision', time: '9:00–10:00 PM', start: 1260, end: 1320, title: 'Revision', detail: 'Revise the day’s topics', minutes: 60 },
+    { id: 'bank-practice', time: '10:00–11:00 PM', start: 1320, end: 1380, title: 'Bank: Maths & Reasoning', detail: 'Daily bank-exam practice', minutes: 60 }
+  ],
+  6: [
+    { id: 'early-core', time: '3:00–5:00 AM', start: 180, end: 300, title: 'Public Administration', detail: 'Core subject', minutes: 120 },
+    { id: 'morning-2', time: '5:30–7:00 AM', start: 330, end: 420, title: 'Science, Environment & IT', detail: 'Science and technology block', minutes: 90 },
+    { id: 'morning-3', time: '7:15–9:00 AM', start: 435, end: 540, title: 'Gujarati Grammar', detail: 'Grammar rules and writing', minutes: 105 },
+    { id: 'pyq-weak', time: '9:00 AM–1:00 PM', start: 540, end: 780, title: 'PYQs & weak topics', detail: 'Previous-year questions and weak areas', minutes: 240 },
+    { id: 'afternoon-focus', time: '2:00–8:00 PM', start: 840, end: 1200, title: 'Current Affairs, Yojana & Bank', detail: 'Combined practice block', minutes: 360 },
+    { id: 'weekly-revision', time: '9:00–11:00 PM', start: 1260, end: 1380, title: 'Weekly revision', detail: 'Consolidate the week’s learning', minutes: 120 }
+  ],
+  0: [
+    { id: 'weekly-revision', time: '3:00–9:00 AM', start: 180, end: 540, title: 'Weekly revision', detail: 'Revise the full week', minutes: 360 },
+    { id: 'full-mock', time: '9:00–11:00 AM', start: 540, end: 660, title: '200-mark full mock', detail: 'Attempt the full CCE mock', minutes: 120 },
+    { id: 'mock-analysis', time: '11:00 AM–1:00 PM', start: 660, end: 780, title: 'Mock analysis', detail: 'Analyse score, accuracy and mistakes', minutes: 120 },
+    { id: 'error-bank-mock', time: '2:00–8:00 PM', start: 840, end: 1200, title: 'Mistakes & Bank mock', detail: 'Fix errors and attempt bank mock', minutes: 360 },
+    { id: 'weekly-planning', time: '9:00–11:00 PM', start: 1260, end: 1380, title: 'Planning & light revision', detail: 'Plan next week and revise lightly', minutes: 120 }
+  ]
+}
+function getRoutineBlocks(date) {
+  const day = new Date(date + 'T12:00:00').getDay()
+  return CCE_ROUTINE[day] || []
+}
+function getRoutineBlockStatus(block, date, savedStatus, routineStartDate, today) {
+  if (savedStatus) return savedStatus
+  if (date < routineStartDate) return 'not-started'
+  if (date > today) return 'upcoming'
+  if (date < today) return 'missed'
+  const now = new Date()
+  const minute = now.getHours() * 60 + now.getMinutes()
+  if (minute >= block.end) return 'missed'
+  if (minute >= block.start) return 'in-progress'
+  return 'upcoming'
+}
+function getRoutineSummary(date, blocks, logs, routineStartDate, today) {
+  const states = blocks.map(block => getRoutineBlockStatus(block, date, logs?.[block.id], routineStartDate, today))
+  const done = states.filter(status => status === 'done').length
+  const partial = states.filter(status => status === 'partial').length
+  const missed = states.filter(status => status === 'missed').length
+  const notStarted = states.filter(status => status === 'not-started').length
+  const scored = done + partial + missed
+  return { done, partial, missed, notStarted, scored, pending: states.length - scored - notStarted, score: scored ? Math.round((done + partial * 0.5) / scored * 100) : null }
+}
+function getRoutineWeek(date) {
+  const start = new Date(date + 'T12:00:00')
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(start)
+    day.setDate(start.getDate() + index)
+    return dateKey(day)
+  })
+}
+function getRoutineMonthCells(month) {
+  const first = new Date(month + '-01T12:00:00')
+  const offset = (first.getDay() + 6) % 7
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return [...Array(offset).fill(null), ...Array.from({ length: count }, (_, index) => {
+    const day = new Date(first)
+    day.setDate(index + 1)
+    return dateKey(day)
+  })]
+}
+function shiftMonth(month, delta) {
+  const current = new Date(month + '-01T12:00:00')
+  current.setMonth(current.getMonth() + delta)
+  return current.getFullYear() + '-' + String(current.getMonth() + 1).padStart(2, '0')
+}
+
 export default function App() {
   const [data, setData] = useState(readStore)
   const [page, setPage] = useState('Overview')
+  const [routineDate, setRoutineDate] = useState(todayKey())
+  const [routineCalendarMonth, setRoutineCalendarMonth] = useState(todayKey().slice(0, 7))
   const [activeProjectId, setActiveProjectId] = useState(null)
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('studyflow-theme') || 'dark' } catch { return 'dark' }
@@ -423,6 +534,8 @@ export default function App() {
     sessions: Array.isArray(remote.sessions) ? remote.sessions : [],
     notes: Array.isArray(remote.notes) ? remote.notes : [],
     subjects: Array.isArray(remote.subjects) ? remote.subjects : SEED.subjects,
+    routineLogs: remote.routineLogs && typeof remote.routineLogs === 'object' ? remote.routineLogs : {},
+    routineStartDate: remote.routineStartDate || todayKey(),
     driveFolder: remote.driveFolder || null
   })
 
@@ -439,7 +552,9 @@ export default function App() {
       projects: mergedRecords(remoteData.projects, local.projects),
       tasks: mergedRecords(remoteData.tasks, local.tasks),
       sessions: mergedRecords(remoteData.sessions, local.sessions),
-      notes: mergedRecords(remoteData.notes, local.notes)
+      notes: mergedRecords(remoteData.notes, local.notes),
+      routineLogs: { ...(remoteData.routineLogs || {}), ...(local.routineLogs || {}) },
+      routineStartDate: [remoteData.routineStartDate, local.routineStartDate].filter(Boolean).sort()[0] || todayKey()
     }
   }
 
@@ -565,6 +680,14 @@ export default function App() {
   useEffect(() => { if (running && timeLeft === 0) { setRunning(false); setNotice('Focus session finished. Save it to your study history.') } }, [running, timeLeft])
 
   const today = todayKey()
+  const routineStartDate = data.routineStartDate || today
+  const routineDayBlocks = getRoutineBlocks(routineDate)
+  const routineDayLogs = data.routineLogs?.[routineDate] || {}
+  const routineStatuses = routineDayBlocks.map(block => ({ ...block, status: getRoutineBlockStatus(block, routineDate, routineDayLogs[block.id], routineStartDate, today) }))
+  const routineSummary = getRoutineSummary(routineDate, routineDayBlocks, routineDayLogs, routineStartDate, today)
+  const routineWeek = getRoutineWeek(routineDate)
+  const routineCalendarCells = getRoutineMonthCells(routineCalendarMonth)
+  const routineCalendarLabel = new Date(routineCalendarMonth + '-01T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
   const projects = data.projects || DEFAULT_PROJECTS
   const activeProject = projects.find(p => p.id === activeProjectId) || null
   const selectedTask = data.tasks.find(t => t.id === selectedTaskId) || null
@@ -661,6 +784,24 @@ export default function App() {
   }
   const [timerSubject, setSubjectForTimer] = useState('Computer Science')
   const changeTimerMode = mode => { setTimerMode(mode); setRunning(false); setTimeLeft((mode === 'Focus' ? 25 : mode === 'Short break' ? 5 : 15) * 60) }
+  const setRoutineStatus = (blockId, status) => {
+    setData(current => {
+      const logs = { ...(current.routineLogs || {}) }
+      const dayLogs = { ...(logs[routineDate] || {}) }
+      if (status) dayLogs[blockId] = status
+      else delete dayLogs[blockId]
+      logs[routineDate] = dayLogs
+      return {
+        ...current,
+        routineStartDate: current.routineStartDate || today,
+        routineLogs: logs
+      }
+    })
+  }
+  const selectRoutineDate = date => {
+    setRoutineDate(date)
+    setRoutineCalendarMonth(date.slice(0, 7))
+  }
   const saveFocusSession = () => {
     const planned = timerMode === 'Focus' ? 25 : timerMode === 'Short break' ? 5 : 15
     const elapsed = Math.max(1, Math.round((planned * 60 - timeLeft) / 60))
@@ -678,11 +819,11 @@ export default function App() {
     return count
   })()
   const menu = [
-    { label: 'WORKSPACE', items: [['Overview', LayoutDashboard], ['Inbox', Inbox], ['Today', CalendarCheck], ['Upcoming', CalendarClock], ['Completed', CheckCircle2]] },
+    { label: 'WORKSPACE', items: [['Overview', LayoutDashboard], ['Daily Routine', CalendarDays], ['Inbox', Inbox], ['Today', CalendarCheck], ['Upcoming', CalendarClock], ['Completed', CheckCircle2]] },
     { label: 'TRACK', items: [['Focus', Timer], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban]] }
   ]
   const pageTitle = page === 'Project' && activeProject ? activeProject.name : page === 'Focus' ? 'Focus timer' : page === 'Overview' ? 'Your study space' : page
-  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : 'Choose your next small step.'
+  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Daily Routine' ? 'Follow your CCE timetable and see what was completed or missed.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : 'Choose your next small step.'
   const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={focusSessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
 
   return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')} style={themeStyle}>
@@ -738,6 +879,99 @@ export default function App() {
         onSaveNoteToDrive={saveNoteToGoogleDrive}
         onDeleteNoteFromDrive={removeNoteFromGoogleDrive}
       />}
+      {page === 'Daily Routine' && <div className="page-content daily-routine-page">
+        <section className="routine-intro">
+          <div>
+            <span className="routine-eyebrow"><CalendarDays size={14}/> CCE 2.0 · GROUP-B MAINS</span>
+            <h2>Your daily study checklist</h2>
+            <p>Follow the timetable, record what you completed and review missed blocks without guessing.</p>
+          </div>
+          <div className="routine-date-tools">
+            <button className="button button-outline" onClick={() => selectRoutineDate(addDays(routineDate, -1))} aria-label="Previous day"><ChevronLeft size={16}/></button>
+            <input type="date" value={routineDate} onChange={e => e.target.value && selectRoutineDate(e.target.value)} aria-label="Choose routine date"/>
+            <button className="button button-outline" onClick={() => selectRoutineDate(addDays(routineDate, 1))} aria-label="Next day"><ChevronRight size={16}/></button>
+            <button className="button button-outline" onClick={() => selectRoutineDate(today)}>Today</button>
+          </div>
+        </section>
+
+        <section className="routine-score-grid">
+          <div className="routine-score-card routine-score-main"><span>FOLLOW-THROUGH</span><strong>{routineSummary.score === null ? '—' : routineSummary.score + '%'}</strong><small>{routineSummary.scored ? 'Based on blocks due or marked' : 'No blocks due yet'}</small></div>
+          <div className="routine-score-card"><span>DONE</span><strong>{routineSummary.done}</strong><small>Completed blocks</small></div>
+          <div className="routine-score-card"><span>PARTIAL</span><strong>{routineSummary.partial}</strong><small>Partly completed</small></div>
+          <div className="routine-score-card"><span>MISSED</span><strong>{routineSummary.missed}</strong><small>Not completed by end time</small></div>
+          <div className="routine-score-card"><span>UPCOMING</span><strong>{routineSummary.pending}</strong><small>Not due / in progress</small></div>
+        </section>
+
+        <section className="surface routine-day-panel">
+          <div className="section-heading">
+            <div><h3>{new Date(routineDate + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h3><p>{routineDayBlocks.length} scheduled study blocks · Rest periods are not scored.</p></div>
+            <span className={'routine-day-score ' + (routineSummary.score === null ? 'neutral' : routineSummary.score >= 75 ? 'good' : routineSummary.score >= 40 ? 'medium' : 'low')}>{routineSummary.score === null ? 'Not started' : routineSummary.score + '% complete'}</span>
+          </div>
+          {routineDate < routineStartDate && <div className="routine-info-note"><Info size={15}/> Routine tracking starts from {new Date(routineStartDate + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. Earlier dates are not marked as missed.</div>}
+          <div className="routine-block-list">
+            {routineStatuses.map((block, index) => <article className={'routine-block ' + 'routine-' + block.status} key={block.id}>
+              <div className="routine-block-time"><span>{String(index + 1).padStart(2, '0')}</span><b>{block.time}</b></div>
+              <div className="routine-block-detail"><h4>{block.title}</h4><p>{block.detail} · {block.minutes === 25 ? '20–30 min target' : durationLabel(block.minutes)}</p></div>
+              <div className="routine-status-side">
+                <span className={'routine-status-label ' + block.status}>{block.status === 'done' ? 'Done' : block.status === 'partial' ? 'Partial' : block.status === 'missed' ? 'Missed' : block.status === 'in-progress' ? 'In progress' : block.status === 'not-started' ? 'Not tracked' : 'Upcoming'}</span>
+                <div className="routine-mark-actions">
+                  <button className={block.status === 'done' ? 'selected done' : ''} onClick={() => setRoutineStatus(block.id, 'done')} aria-pressed={block.status === 'done'}>Done</button>
+                  <button className={block.status === 'partial' ? 'selected partial' : ''} onClick={() => setRoutineStatus(block.id, 'partial')} aria-pressed={block.status === 'partial'}>Partial</button>
+                  <button className={block.status === 'missed' ? 'selected missed' : ''} onClick={() => setRoutineStatus(block.id, 'missed')} aria-pressed={block.status === 'missed'}>Missed</button>
+                </div>
+                {routineDayLogs[block.id] && <button className="routine-reset-link" onClick={() => setRoutineStatus(block.id, null)}>Reset status</button>}
+              </div>
+            </article>)}
+          </div>
+          <div className="routine-logic-note"><Info size={15}/><span>Past blocks without a saved status are automatically shown as missed after their scheduled end time. You can still correct the status later if you forgot to mark it.</span></div>
+        </section>
+
+        <div className="routine-chart-grid">
+          <section className="surface routine-week-chart">
+            <div className="section-heading"><div><h3>Weekly follow-through</h3><p>Completed and partial blocks for the selected week</p></div></div>
+            <div className="routine-bars">
+              {routineWeek.map(date => {
+                const blocks = getRoutineBlocks(date)
+                const summary = getRoutineSummary(date, blocks, data.routineLogs?.[date] || {}, routineStartDate, today)
+                const score = summary.score
+                return <button key={date} className={'routine-bar-day ' + (date === routineDate ? 'active' : '')} onClick={() => selectRoutineDate(date)} title={date + ': ' + (score === null ? 'No score yet' : score + '%')}>
+                  <div className="routine-bar-track"><i style={{ height: (score === null ? 0 : Math.max(3, score)) + '%' }}/></div>
+                  <b>{score === null ? '—' : score + '%'}</b>
+                  <span>{new Date(date + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+                </button>
+              })}
+            </div>
+          </section>
+
+          <section className="surface routine-calendar-panel">
+            <div className="section-heading">
+              <div><h3>Monthly consistency</h3><p>Calendar heatmap of your daily follow-through</p></div>
+              <div className="routine-month-actions">
+                <button className="icon-button" onClick={() => setRoutineCalendarMonth(month => shiftMonth(month, -1))} aria-label="Previous month"><ChevronLeft size={15}/></button>
+                <b>{routineCalendarLabel}</b>
+                <button className="icon-button" onClick={() => setRoutineCalendarMonth(month => shiftMonth(month, 1))} aria-label="Next month"><ChevronRight size={15}/></button>
+              </div>
+            </div>
+            <div className="routine-calendar-grid">
+              {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day => <span className="routine-calendar-weekday" key={day}>{day}</span>)}
+              {routineCalendarCells.map((date, index) => {
+                if (!date) return <span className="routine-calendar-empty" key={'blank-' + index}/>
+                const summary = getRoutineSummary(date, getRoutineBlocks(date), data.routineLogs?.[date] || {}, routineStartDate, today)
+                const heat = summary.score === null ? 'none' : summary.score >= 80 ? 'high' : summary.score >= 50 ? 'medium' : summary.score > 0 ? 'low' : 'zero'
+                return <button key={date} className={'routine-calendar-day heat-' + heat + (date === routineDate ? ' selected' : '') + (date === today ? ' today' : '')} onClick={() => selectRoutineDate(date)} title={date + ': ' + (summary.score === null ? 'No data' : summary.score + '%')}>
+                  {Number(date.slice(-2))}
+                </button>
+              })}
+            </div>
+            <div className="routine-calendar-legend"><span><i className="heat-zero"/>Missed / 0%</span><span><i className="heat-low"/>1–49%</span><span><i className="heat-medium"/>50–79%</span><span><i className="heat-high"/>80–100%</span><span><i className="heat-none"/>No data</span></div>
+          </section>
+        </div>
+
+        <section className="routine-guidance">
+          <div><Info size={16}/><span><b>How the score works:</b> Done = 100% of a block, Partial = 50%, Missed = 0%. Upcoming blocks are excluded until their end time. Rest and sleep are never included.</span></div>
+          <p><b>Timetable note:</b> Your PDF lists sleep as 11 PM–3 AM in the header, but its footer recommends 11 PM–5 AM. This tracker leaves sleep out of the score so that discrepancy does not distort your daily progress.</p>
+        </section>
+      </div>}
       {page === 'Analytics' && <div className="page-content"><section className="stats-grid"><StatCard icon={Clock3} label="TOTAL FOCUS TIME" value={durationLabel(totalMinutes)} detail="Across recorded sessions" tone="blue" /><StatCard icon={CheckCircle2} label="COMPLETED TASKS" value={completedCount} detail="Across all projects" tone="green" /><StatCard icon={Flame} label="CURRENT STREAK" value={streak + ' days'} detail="Consecutive active days" tone="orange" /><StatCard icon={Target} label="DAILY GOAL" value={(data.goal || 4) + 'h'} detail="Your daily target" tone="purple" /></section><div className="overview-grid analytics-grid"><section className="surface activity-panel"><div className="section-heading"><div><h3>Weekly study report</h3><p>Minutes focused each day</p></div></div><div className="weekly-chart analytics-chart">{last7.map((d, i) => <div className="chart-day" key={d.date}><div className="chart-bar-track"><div className={'chart-bar ' + (i === 6 ? 'current' : '')} style={{ height: Math.max(3, d.value / maxDay * 100) + '%' }} /><small>{d.value}m</small></div><small>{d.label}</small></div>)}</div></section><section className="surface project-investment-card">
           <div className="section-heading project-investment-heading">
             <div><h3>Time invested by project</h3><p>Focus sessions assigned to each project</p></div>

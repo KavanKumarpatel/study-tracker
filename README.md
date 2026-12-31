@@ -10,6 +10,8 @@ A responsive React + Vite study workspace for organising projects, tasks, focus 
 - Notes workspace with Markdown editing, categories, tags and search.
 - Weekly focus charts, project-wise time investment, study streaks, exam countdown and daily goals.
 - Custom dark and light themes with user-defined colors, presets, preview and Apply / Discard controls.
+- CCE Group-B Mains Daily Routine checklist with Done / Partial / Missed statuses, weekly completion bars and monthly calendar heatmap.
+- CCE Group-B Mains Daily Routine checklist with Done / Partial / Missed statuses, weekly completion bars and monthly calendar heatmap.
 - Responsive dark and light themes.
 
 ## Run locally

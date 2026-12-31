@@ -148,6 +148,8 @@ export async function syncStudyflowToGitHub(token, appData) {
     subjects: appData.subjects || [],
     goal: appData.goal || 4,
     examDate: appData.examDate || '',
+    routineLogs: appData.routineLogs || {},
+    routineStartDate: appData.routineStartDate || '',
     driveFolder: appData.driveFolder || null
   }
   const json = JSON.stringify(safeData, null, 2) + '\n'
