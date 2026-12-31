@@ -5,9 +5,9 @@ import NotesWorkspace from './NotesWorkspace.jsx'
 import {
   LayoutDashboard, Inbox, CalendarDays, CalendarClock, FolderKanban, Plus, Search,
   Timer, BarChart3, Settings, BookOpen, Flame, Clock3, Target, Play, Pause,
-  RotateCcw, Check, Trash2, Sun, Moon, ChevronRight, ChevronDown, ChevronUp,
+  RotateCcw, Check, Trash2, Sun, Moon, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   MoreHorizontal, X, Pencil, Flag, Circle, ListTodo, Zap, ArrowUpRight,
-  CircleHelp, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, CheckCircle2,
+  CircleHelp, Info, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, CheckCircle2,
   FolderPlus, AlarmClock, CalendarCheck, Sparkles, GripVertical, NotebookPen, Cloud, FileText, RefreshCw
 } from 'lucide-react'
 
