@@ -954,3 +954,107 @@ h1{font-size:25px}
   border-color:#d2e3fc;
 }
 .app-shell.light .toggle-switch.enabled{background:#188038}
+
+
+/* Daily motivation card: calm, readable and visible on the home dashboard */
+.daily-motivation-card{
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  overflow:hidden;
+  margin:-3px 0 16px;
+  padding:16px 18px;
+  border:1px solid color-mix(in srgb,var(--custom-primary) 20%,var(--line));
+  border-radius:12px;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--custom-primary) 8%,var(--panel)),var(--panel) 72%,color-mix(in srgb,var(--custom-secondary) 6%,var(--panel)));
+}
+.daily-motivation-icon{
+  width:36px;height:36px;display:grid;place-items:center;flex:none;
+  border-radius:10px;background:color-mix(in srgb,var(--custom-primary) 12%,var(--panel2));
+  color:var(--custom-primary);
+}
+.daily-motivation-copy{position:relative;z-index:1;min-width:0;flex:1}
+.daily-motivation-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.daily-motivation-meta span{color:var(--custom-primary);font-size:8px;font-weight:800;letter-spacing:1.1px}
+.daily-motivation-meta time{color:var(--muted);font-size:8px}
+.daily-motivation-copy blockquote{
+  margin:8px 0 5px;color:var(--text);
+  font:700 14px/1.55 Manrope,sans-serif;letter-spacing:-.15px;
+}
+.daily-motivation-copy p{margin:0;color:var(--muted);font-size:9px;line-height:1.5}
+.daily-motivation-mark{
+  position:absolute;right:18px;top:-23px;color:color-mix(in srgb,var(--custom-primary) 10%,transparent);
+  font:900 130px/1 Georgia,serif;pointer-events:none;
+}
+
+/* Home-screen routine summary */
+.home-routine-snapshot{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  margin-bottom:15px;padding:13px 16px;
+}
+.home-routine-copy{display:flex;align-items:center;gap:11px;min-width:0}
+.home-routine-icon{
+  width:35px;height:35px;display:grid;place-items:center;flex:none;
+  border-radius:9px;background:#e8f0fe;color:#1a73e8;
+}
+.home-routine-eyebrow{display:block;color:var(--custom-primary);font-size:7px;font-weight:800;letter-spacing:1.1px}
+.home-routine-copy h3{margin:3px 0;color:var(--text);font:800 12px Manrope}
+.home-routine-copy p{margin:0;color:var(--muted);font-size:8px;line-height:1.45}
+.home-routine-progress{width:min(260px,28%);min-width:125px;display:grid;gap:7px}
+.home-routine-progress>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.home-routine-progress strong{color:var(--custom-primary);font:800 14px Manrope;white-space:nowrap}
+.home-routine-progress span{color:var(--muted);font-size:7px;text-align:right}
+.home-routine-progress .progress-track{height:7px}
+.home-routine-snapshot>.button{flex:none}
+
+/* Keyboard-accessible, labeled sidebar on compact screens */
+.mobile-sidebar-toggle{display:none}
+.desktop-sidebar-expand{display:grid}
+.mobile-nav-backdrop{display:none}
+@media(max-width:800px){
+  .mobile-sidebar-toggle{
+    display:grid;flex:none;width:34px;height:34px;
+    border:1px solid var(--line);background:var(--panel);color:var(--text);
+  }
+  .desktop-sidebar-expand{display:none}
+  .app-shell:not(.sidebar-collapsed) .sidebar{
+    width:min(260px,82vw);padding:17px 13px;z-index:30;
+    box-shadow:12px 0 34px #20212430;
+  }
+  .app-shell:not(.sidebar-collapsed) .main-area{margin-left:0;width:100%}
+  .app-shell:not(.sidebar-collapsed) .mobile-nav-backdrop{
+    display:block;position:fixed;inset:0;z-index:20;width:100%;height:100%;
+    border:0;background:#20212465;cursor:pointer;
+  }
+  .app-shell:not(.sidebar-collapsed) .brand-row{justify-content:flex-start;padding:0 6px 18px}
+  .app-shell:not(.sidebar-collapsed) .brand-copy,
+  .app-shell:not(.sidebar-collapsed) .quick-add span,
+  .app-shell:not(.sidebar-collapsed) .nav-label,
+  .app-shell:not(.sidebar-collapsed) .nav-item span,
+  .app-shell:not(.sidebar-collapsed) .nav-item em,
+  .app-shell:not(.sidebar-collapsed) .project-nav-head span,
+  .app-shell:not(.sidebar-collapsed) .project-nav-list,
+  .app-shell:not(.sidebar-collapsed) .daily-goal-card,
+  .app-shell:not(.sidebar-collapsed) .user-text{display:block}
+  .app-shell:not(.sidebar-collapsed) .quick-add{justify-content:flex-start;padding:0 11px}
+  .app-shell:not(.sidebar-collapsed) .nav-item{justify-content:flex-start;padding:0 11px}
+  .app-shell:not(.sidebar-collapsed) .nav-label{display:block}
+  .app-shell:not(.sidebar-collapsed) .project-nav-head{justify-content:space-between;padding:0 5px 7px 11px}
+  .app-shell:not(.sidebar-collapsed) .project-nav-list{display:grid}
+  .app-shell:not(.sidebar-collapsed) .daily-goal-card{display:block}
+  .app-shell:not(.sidebar-collapsed) .sidebar-user{justify-content:flex-start}
+  .app-shell:not(.sidebar-collapsed) .sidebar-user .user-text{display:block}
+  .app-shell:not(.sidebar-collapsed) .collapse-control{display:none}
+  .topbar-left{width:100%;align-items:flex-start;flex-direction:row}
+  .home-routine-snapshot{gap:12px}
+}
+@media(max-width:600px){
+  .daily-motivation-card{gap:10px;padding:13px}
+  .daily-motivation-icon{width:32px;height:32px}
+  .daily-motivation-copy blockquote{font-size:12px}
+  .daily-motivation-mark{right:8px}
+  .home-routine-snapshot{align-items:stretch;flex-direction:column}
+  .home-routine-progress{width:100%;min-width:0}
+  .home-routine-snapshot>.button{width:100%}
+}
