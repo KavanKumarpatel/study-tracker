@@ -8,7 +8,7 @@ import {
   RotateCcw, Check, Trash2, Sun, Moon, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   MoreHorizontal, X, Pencil, Flag, Circle, ListTodo, Zap, ArrowUpRight,
   CircleHelp, Info, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, CheckCircle2,
-  FolderPlus, AlarmClock, CalendarCheck, Sparkles, GripVertical, NotebookPen, Cloud, FileText, RefreshCw
+  FolderPlus, AlarmClock, Brain, CalendarCheck, Sparkles, GripVertical, NotebookPen, Cloud, FileText, RefreshCw
 } from 'lucide-react'
 
 const STORE_KEY = 'studyflow-data'
@@ -122,6 +122,7 @@ function readStore() {
       notes: Array.isArray(saved.notes) ? saved.notes : [],
       routineLogs: saved.routineLogs && typeof saved.routineLogs === 'object' ? saved.routineLogs : {},
       routineStartDate: saved.routineStartDate || todayKey(),
+      abacusLogs: saved.abacusLogs && typeof saved.abacusLogs === 'object' ? saved.abacusLogs : {},
       driveFolder: saved.driveFolder || null }
   } catch {
     return { ...SEED, projects: DEFAULT_PROJECTS, tasks: SEED.tasks, sessions: [] }
@@ -327,6 +328,16 @@ function shiftMonth(month, delta) {
 }
 
 
+function getAbacusStreak(logs, today) {
+  let cursor = Number(logs?.[today]?.count) >= 200 ? today : addDays(today, -1)
+  let streak = 0
+  while (streak < 365 && Number(logs?.[cursor]?.count) >= 200) {
+    streak += 1
+    cursor = addDays(cursor, -1)
+  }
+  return streak
+}
+
 const DAILY_QUOTE_STARTS = [
   'Your future grows stronger each time you ',
   'Your preparation moves forward whenever you ',
@@ -392,6 +403,13 @@ export default function App() {
   }, [])
   const [routineDate, setRoutineDate] = useState(todayKey())
   const [routineCalendarMonth, setRoutineCalendarMonth] = useState(todayKey().slice(0, 7))
+  const [abacusDate, setAbacusDate] = useState(todayKey())
+  const [abacusCalendarMonth, setAbacusCalendarMonth] = useState(todayKey().slice(0, 7))
+  const [abacusCountDraft, setAbacusCountDraft] = useState(0)
+  useEffect(() => {
+    const savedCount = Number(data.abacusLogs?.[abacusDate]?.count) || 0
+    setAbacusCountDraft(Math.max(0, Math.min(200, savedCount)))
+  }, [abacusDate, data.abacusLogs])
   const [routinePartialBlockId, setRoutinePartialBlockId] = useState(null)
   const [routinePartialValue, setRoutinePartialValue] = useState(50)
   const [activeProjectId, setActiveProjectId] = useState(null)
@@ -646,6 +664,7 @@ export default function App() {
     subjects: Array.isArray(remote.subjects) ? remote.subjects : SEED.subjects,
     routineLogs: remote.routineLogs && typeof remote.routineLogs === 'object' ? remote.routineLogs : {},
     routineStartDate: remote.routineStartDate || todayKey(),
+    abacusLogs: remote.abacusLogs && typeof remote.abacusLogs === 'object' ? remote.abacusLogs : {},
     driveFolder: remote.driveFolder || null
   })
 
@@ -664,6 +683,7 @@ export default function App() {
       sessions: mergedRecords(remoteData.sessions, local.sessions),
       notes: mergedRecords(remoteData.notes, local.notes),
       routineLogs: { ...(remoteData.routineLogs || {}), ...(local.routineLogs || {}) },
+      abacusLogs: { ...(remoteData.abacusLogs || {}), ...(local.abacusLogs || {}) },
       routineStartDate: [remoteData.routineStartDate, local.routineStartDate].filter(Boolean).sort()[0] || todayKey()
     }
   }
@@ -798,6 +818,19 @@ export default function App() {
   const todayRoutineSummary = getRoutineSummary(today, todayRoutineBlocks, data.routineLogs?.[today] || {}, routineStartDate, today)
   const dailyMotivationQuote = getDailyQuote(today)
   const formattedToday = new Date(today + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const abacusLogs = data.abacusLogs || {}
+  const abacusSelectedCount = Math.max(0, Math.min(200, Number(abacusCountDraft) || 0))
+  const abacusSelectedPercent = Math.round(abacusSelectedCount / 2)
+  const abacusSelectedSavedCount = Math.max(0, Math.min(200, Number(abacusLogs[abacusDate]?.count) || 0))
+  const abacusStreak = getAbacusStreak(abacusLogs, today)
+  const abacusTotalOperations = Object.values(abacusLogs).reduce((sum, entry) => sum + Math.max(0, Math.min(200, Number(entry?.count) || 0)), 0)
+  const abacusPracticeDays = Object.values(abacusLogs).filter(entry => Number(entry?.count) > 0).length
+  const abacusWeekDays = getRoutineWeek(abacusDate)
+  const abacusWeekTotal = abacusWeekDays.reduce((sum, date) => sum + Math.max(0, Math.min(200, Number(abacusLogs[date]?.count) || 0)), 0)
+  const abacusWeekMax = 200
+  const abacusMonthCells = getRoutineMonthCells(abacusCalendarMonth)
+  const abacusMonthLabel = new Date(abacusCalendarMonth + '-01T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+  const abacusMonthTotal = Object.entries(abacusLogs).reduce((sum, [date, entry]) => sum + (date.startsWith(abacusCalendarMonth) ? Math.max(0, Math.min(200, Number(entry?.count) || 0)) : 0), 0)
   const routineWeek = getRoutineWeek(routineDate)
   const routineCalendarCells = getRoutineMonthCells(routineCalendarMonth)
   const routineCalendarLabel = new Date(routineCalendarMonth + '-01T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
@@ -921,6 +954,24 @@ export default function App() {
     setRoutineCalendarMonth(date.slice(0, 7))
     setRoutinePartialBlockId(null)
   }
+  const selectAbacusDate = date => {
+    if (!date || date > today) return
+    setAbacusDate(date)
+    setAbacusCalendarMonth(date.slice(0, 7))
+  }
+  const saveAbacusProgress = (count = abacusCountDraft) => {
+    const safeCount = Math.max(0, Math.min(200, Math.round(Number(count) || 0)))
+    setData(current => ({
+      ...current,
+      abacusLogs: {
+        ...(current.abacusLogs || {}),
+        [abacusDate]: { count: safeCount, updatedAt: new Date().toISOString() }
+      }
+    }))
+    setAbacusCountDraft(safeCount)
+    setNotice(safeCount >= 200 ? 'Mental abacus target completed: 200/200 operations.' : safeCount > 0 ? 'Mind Growth progress saved.' : 'Today’s abacus progress reset.')
+  }
+  const changeAbacusCount = delta => setAbacusCountDraft(current => Math.max(0, Math.min(200, Number(current || 0) + delta)))
   const saveFocusSession = () => {
     const planned = timerMode === 'Focus' ? 25 : timerMode === 'Short break' ? 5 : 15
     const elapsed = Math.max(1, Math.round((planned * 60 - timeLeft) / 60))
@@ -939,10 +990,11 @@ export default function App() {
   })()
   const menu = [
     { label: 'WORKSPACE', items: [['Overview', LayoutDashboard], ['Daily Routine', CalendarDays], ['Inbox', Inbox], ['Today', CalendarCheck], ['Upcoming', CalendarClock], ['Completed', CheckCircle2]] },
-    { label: 'TRACK', items: [['Focus', Timer], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban]] }
+    { label: 'TRACK', items: [['Focus', Timer], ['Notes', NotebookPen], ['Analytics', BarChart3], ['Projects', FolderKanban]] },
+    { label: 'GROWTH', items: [['Mind Growth', Brain]] }
   ]
   const pageTitle = page === 'Project' && activeProject ? activeProject.name : page === 'Focus' ? 'Focus timer' : page === 'Overview' ? 'Your study space' : page
-  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Daily Routine' ? 'Follow your CCE timetable and see what was completed or missed.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : 'Choose your next small step.'
+  const pageSubtitle = page === 'Project' ? (activeProject.description || 'Plan, organize and complete this project.') : page === 'Overview' ? 'Plan your day, focus deeply and build a streak.' : page === 'Daily Routine' ? 'Follow your CCE timetable and see what was completed or missed.' : page === 'Mind Growth' ? 'Build mental visualisation through a daily 200-operation abacus practice.' : page === 'Focus' ? 'One task. One timer. Full concentration.' : page === 'Projects' ? 'Keep every goal in its own organized space.' : page === 'Analytics' ? 'Understand where your study time goes.' : page === 'Notes' ? 'Your personal knowledge library, with Google Drive sync.' : 'Choose your next small step.'
   const taskList = tasks => tasks.map(t => <TaskItem key={t.id} task={t} project={projectById(t.projectId)} tracked={focusSessions.filter(s => s.taskId === t.id).reduce((n, s) => n + s.minutes, 0)} onStatus={updateTaskStatus} onDelete={deleteTask} onEdit={t => openTaskModal(t.projectId, t)} onFocus={startFocus} onToggleSubtask={toggleSubtask} onAddSubtask={addSubtask} />)
 
   return <div className={'app-shell ' + theme + (sidebarCollapsed ? ' sidebar-collapsed' : '')} style={themeStyle}>
