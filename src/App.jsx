@@ -1041,6 +1041,17 @@ export default function App() {
           </div>
           <button className="button button-outline" onClick={() => { selectRoutineDate(today); setPageTo('Daily Routine') }}>Open today's plan <ChevronRight size={14}/></button>
         </section>
+        <section className="surface home-mind-growth-card">
+          <div className="home-mind-growth-copy">
+            <div className="home-mind-growth-icon"><Brain size={18}/></div>
+            <div><span className="home-routine-eyebrow">MIND BUILDING · MENTAL ABACUS</span><h3>200 operations every day</h3><p>{Math.min(200, Number(abacusLogs[today]?.count) || 0)} completed · {Math.max(0, 200 - Math.min(200, Number(abacusLogs[today]?.count) || 0))} remaining</p></div>
+          </div>
+          <div className="home-mind-growth-progress">
+            <div><strong>{Math.round(Math.min(200, Number(abacusLogs[today]?.count) || 0) / 2)}%</strong><span>{Number(abacusLogs[today]?.count) >= 200 ? 'Target complete' : Number(abacusLogs[today]?.count) > 0 ? 'In progress' : 'Not practised today'}</span></div>
+            <div className="mind-abacus-track"><i style={{width:(Math.min(200,Number(abacusLogs[today]?.count)||0)/2)+'%'}}/></div>
+          </div>
+          <button className="button button-primary" onClick={() => { selectAbacusDate(today); setPageTo('Mind Growth') }}>Log abacus practice <ChevronRight size={14}/></button>
+        </section>
         <div className="overview-grid"><section className="surface activity-panel"><div className="section-heading"><div><h3>Focus activity</h3><p>Your study time over the last 7 days</p></div><span className="small-tag">THIS WEEK</span></div><div className="activity-total"><b>{durationLabel(last7.reduce((n, d) => n + d.value, 0))}</b><span>focused this week</span></div><div className="weekly-chart">{last7.map((d, i) => <div className="chart-day" key={d.date}><div className="chart-bar-track"><div className={'chart-bar ' + (i === 6 ? 'current' : '')} style={{ height: Math.max(3, d.value / maxDay * 100) + '%' }} title={d.value + ' minutes'} /></div><small>{d.label}</small></div>)}</div></section>
           <section className="surface countdown-panel"><div className="section-heading"><div><h3>Exam countdown</h3><p>Your next important milestone</p></div><div className="countdown-icon"><Target size={18} /></div></div><div className="countdown-number"><b>{daysLeft}</b><span>days remaining</span></div><div className="countdown-bottom"><div><small>EXAM DATE</small><b>{prettyDate(data.examDate || SEED.examDate)}</b></div><button className="link-button" onClick={() => setPageTo('Settings')}>Edit date <ChevronRight size={14} /></button></div></section></div>
         <section className="surface today-panel"><div className="section-heading"><div><h3>Today's priorities</h3><p>The next tasks on your list</p></div><button className="button button-outline" onClick={() => setPageTo('Today')}>View today <ChevronRight size={15} /></button></div>{taskList(visibleTasks.slice(0, 5))}{visibleTasks.length === 0 && <EmptyState icon={CalendarCheck} title="A clear schedule" detail="Add a task for today or enjoy your free time." action="Add task" onAction={() => openTaskModal()} />}<button className="add-task-line" onClick={() => openTaskModal()}><Plus size={16} /> Add a task</button></section>
@@ -1071,6 +1082,134 @@ export default function App() {
         onSaveNoteToDrive={saveNoteToGoogleDrive}
         onDeleteNoteFromDrive={removeNoteFromGoogleDrive}
       />}
+      {page === 'Mind Growth' && <div className="page-content mind-growth-page">
+        <section className="mind-growth-hero">
+          <div className="mind-growth-hero-copy">
+            <span className="mind-growth-eyebrow"><Brain size={15}/> GROWTH · MENTAL VISUALISATION</span>
+            <h2>Train your mind, one operation at a time.</h2>
+            <p>Daily target: 200 mental-abacus operations. Visualise the beads and calculate in your mind—without a physical abacus.</p>
+          </div>
+          <div className="mind-growth-date-tools">
+            <button className="button button-outline" onClick={() => selectAbacusDate(addDays(abacusDate, -1))} aria-label="Previous day"><ChevronLeft size={16}/></button>
+            <input type="date" value={abacusDate} max={today} onChange={event => selectAbacusDate(event.target.value)} aria-label="Choose practice date"/>
+            <button className="button button-outline" disabled={abacusDate >= today} onClick={() => selectAbacusDate(addDays(abacusDate, 1))} aria-label="Next day"><ChevronRight size={16}/></button>
+            <button className="button button-outline" onClick={() => selectAbacusDate(today)}>Today</button>
+          </div>
+        </section>
+
+        <section className="mind-growth-stats">
+          <div className="mind-growth-stat mind-growth-stat-primary">
+            <span>TODAY'S PRACTICE</span>
+            <strong>{Number(abacusLogs[today]?.count) >= 200 ? 'Completed' : Number(abacusLogs[today]?.count) > 0 ? 'In progress' : 'Not practised'}</strong>
+            <small>{Math.min(200, Number(abacusLogs[today]?.count) || 0)} / 200 operations saved</small>
+          </div>
+          <div className="mind-growth-stat"><span>200-OP STREAK</span><strong>{abacusStreak} days</strong><small>Days the full target was met</small></div>
+          <div className="mind-growth-stat"><span>TOTAL OPERATIONS</span><strong>{abacusTotalOperations.toLocaleString('en-IN')}</strong><small>Across saved practice days</small></div>
+          <div className="mind-growth-stat"><span>PRACTICE DAYS</span><strong>{abacusPracticeDays}</strong><small>Days with at least one operation</small></div>
+        </section>
+
+        <section className="surface mind-abacus-entry">
+          <div className="mind-abacus-entry-head">
+            <div>
+              <span className="mind-growth-eyebrow">DAILY MENTAL ABACUS</span>
+              <h3>{new Date(abacusDate + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h3>
+              <p>Record the number of operations you actually solved mentally.</p>
+            </div>
+            <span className={'mind-abacus-status ' + (abacusSelectedCount >= 200 ? 'complete' : abacusSelectedCount > 0 ? 'partial' : 'empty')}>
+              {abacusSelectedCount >= 200 ? '200 target complete' : abacusSelectedCount > 0 ? 'Practice started' : 'Not practised yet'}
+            </span>
+          </div>
+          <div className="mind-abacus-progress">
+            <div className="mind-abacus-progress-label"><strong>{abacusSelectedCount}<span> / 200 operations</span></strong><b>{abacusSelectedPercent}%</b></div>
+            <div className="mind-abacus-track"><i style={{ width: abacusSelectedPercent + '%' }}/></div>
+            <div className="mind-abacus-progress-foot"><span>0 operations</span><span>Daily target · 200</span></div>
+          </div>
+          <div className="mind-abacus-input-row">
+            <label htmlFor="abacus-operation-count">Operations completed</label>
+            <input id="abacus-operation-count" type="number" min="0" max="200" step="1" inputMode="numeric" value={abacusCountDraft} onChange={event => setAbacusCountDraft(Math.max(0, Math.min(200, Number(event.target.value) || 0)))}/>
+            <span>operations</span>
+          </div>
+          <div className="mind-abacus-quick-actions">
+            <span>Quick set</span>
+            {[25, 50, 100, 150, 200].map(value => <button key={value} type="button" className={abacusSelectedCount === value ? 'active' : ''} onClick={() => setAbacusCountDraft(value)}>{value}</button>)}
+            <button type="button" className="mind-abacus-add" onClick={() => changeAbacusCount(10)}>+10</button>
+          </div>
+          <div className="mind-abacus-save-row">
+            <span>{abacusDate === today ? 'Update your count as you complete more operations.' : 'You are editing a previous day’s practice record.'}</span>
+            <div>
+              <button className="button button-outline" onClick={() => saveAbacusProgress(0)}>Reset</button>
+              <button className="button button-primary" onClick={() => saveAbacusProgress(abacusCountDraft)}><Check size={15}/> Save progress</button>
+              <button className="button button-success" onClick={() => saveAbacusProgress(200)} disabled={abacusSelectedCount >= 200}><CheckCircle2 size={15}/> Mark 200 complete</button>
+            </div>
+          </div>
+          <div className="mind-abacus-check">
+            <div className="mind-abacus-check-icon"><Brain size={18}/></div>
+            <div><b>Did you practise today?</b><span>{Number(abacusLogs[today]?.count) >= 200 ? 'Yes — the full 200-operation target is saved.' : Number(abacusLogs[today]?.count) > 0 ? 'Yes — you have started. Complete the remaining operations to reach 200.' : 'Not recorded yet. Complete your mental practice and save your count.'}</span></div>
+            <strong className={Number(abacusLogs[today]?.count) >= 200 ? 'yes' : Number(abacusLogs[today]?.count) > 0 ? 'partial' : 'no'}>{Number(abacusLogs[today]?.count) >= 200 ? 'YES' : Number(abacusLogs[today]?.count) > 0 ? 'STARTED' : 'NO'}</strong>
+          </div>
+        </section>
+
+        <section className="surface mind-abacus-method">
+          <div className="mind-abacus-method-icon"><Sparkles size={19}/></div>
+          <div>
+            <span className="mind-growth-eyebrow">HOW TO PRACTISE · NO PHYSICAL ABACUS</span>
+            <h3>Use imagination, not your hands</h3>
+            <ol>
+              <li>Picture an abacus frame clearly in your mind, with its rods and beads.</li>
+              <li>Read one number and imagine moving the correct beads mentally.</li>
+              <li>Continue additions or subtractions in your imagination—do not use a physical abacus, fingers, paper or calculator.</li>
+              <li>Check the answer after the mental calculation, then count only the operations you genuinely completed.</li>
+            </ol>
+            <p>Prioritise accuracy and clear visualisation first. Increase speed gradually without rushing or sacrificing correct answers.</p>
+          </div>
+        </section>
+
+        <div className="mind-growth-chart-grid">
+          <section className="surface mind-abacus-week">
+            <div className="section-heading">
+              <div><h3>Weekly operations</h3><p>{abacusWeekTotal.toLocaleString('en-IN')} / 1,400 operations this week</p></div>
+              <span className="small-tag">TARGET 200 / DAY</span>
+            </div>
+            <div className="mind-abacus-bars">
+              {abacusWeekDays.map(date => {
+                const count = Math.max(0, Math.min(200, Number(abacusLogs[date]?.count) || 0))
+                const future = date > today
+                return <button key={date} className={'mind-abacus-bar-day ' + (date === abacusDate ? 'active' : '')} disabled={future} onClick={() => selectAbacusDate(date)} title={date + ': ' + count + ' / 200 operations'}>
+                  <div className="mind-abacus-bar-track"><i style={{ height: (count / 2) + '%' }}/></div>
+                  <b>{count}</b><span>{new Date(date + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+                </button>
+              })}
+            </div>
+          </section>
+
+          <section className="surface mind-abacus-calendar">
+            <div className="section-heading">
+              <div><h3>Monthly mind-building progress</h3><p>{abacusMonthTotal.toLocaleString('en-IN')} operations recorded in {abacusMonthLabel}</p></div>
+              <div className="mind-abacus-month-actions">
+                <button className="icon-button" onClick={() => setAbacusCalendarMonth(month => shiftMonth(month, -1))} aria-label="Previous month"><ChevronLeft size={15}/></button>
+                <b>{abacusMonthLabel}</b>
+                <button className="icon-button" onClick={() => setAbacusCalendarMonth(month => shiftMonth(month, 1))} aria-label="Next month"><ChevronRight size={15}/></button>
+              </div>
+            </div>
+            <div className="mind-abacus-calendar-grid">
+              {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day => <span className="mind-abacus-weekday" key={day}>{day}</span>)}
+              {abacusMonthCells.map((date, index) => {
+                if (!date) return <span key={'empty-' + index} className="mind-abacus-calendar-empty"/>
+                const count = Math.max(0, Math.min(200, Number(abacusLogs[date]?.count) || 0))
+                const hasLog = Object.prototype.hasOwnProperty.call(abacusLogs, date)
+                const future = date > today
+                const heat = future ? 'future' : !hasLog ? 'none' : count >= 200 ? 'target' : count > 0 ? 'partial' : 'zero'
+                return <button key={date} type="button" disabled={future} className={'mind-abacus-calendar-day heat-' + heat + (date === abacusDate ? ' selected' : '') + (date === today ? ' today' : '')} onClick={() => selectAbacusDate(date)} title={date + ': ' + count + ' / 200 operations'}>
+                  {Number(date.slice(-2))}
+                </button>
+              })}
+            </div>
+            <div className="mind-abacus-legend">
+              <span><i className="heat-zero"/>0</span><span><i className="heat-partial"/>1–199</span><span><i className="heat-target"/>200 complete</span><span><i className="heat-none"/>No entry</span>
+            </div>
+          </section>
+        </div>
+      </div>}
       {page === 'Daily Routine' && <div className="page-content daily-routine-page">
         <section className="routine-intro">
           <div>
