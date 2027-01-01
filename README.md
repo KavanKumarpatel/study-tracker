@@ -13,6 +13,7 @@ A responsive React + Vite study workspace for organising projects, tasks, focus 
 - CCE Group-B Mains Daily Routine checklist with Done / Partial / Missed statuses, weekly completion bars and monthly calendar heatmap.
 - Daily hard-work reminder on the home dashboard with 400 date-based quote combinations.
 - Home-screen routine progress snapshot and improved mobile navigation drawer.
+- Mind Growth mental-abacus tracker with a daily 200-operation target, visualisation guidance, saved daily counts, streak, weekly bars and monthly heatmap.
 - Responsive dark and light themes.
 
 ## Run locally
