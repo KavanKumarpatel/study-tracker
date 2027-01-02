@@ -1338,3 +1338,36 @@ h1{font-size:25px}
   .scratch-reward-under h3{font-size:14px}
   .mind-achievement{padding:9px}
 }
+
+
+/* Persistent focus timer: stays visible across every StudyFlow section */
+.floating-focus-timer{
+  position:fixed;right:22px;bottom:20px;z-index:15;width:min(350px,calc(100vw - 30px));
+  padding:12px 13px;border:1px solid color-mix(in srgb,var(--custom-primary) 34%,var(--line));
+  border-radius:13px;background:color-mix(in srgb,var(--panel) 96%,transparent);
+  box-shadow:0 14px 42px #10182730;backdrop-filter:blur(14px);
+  animation:fadeIn .18s ease-out;
+}
+.floating-focus-heading{display:flex;align-items:center;gap:9px;min-width:0}
+.floating-focus-icon{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:10px;background:color-mix(in srgb,var(--custom-primary) 12%,var(--panel));color:var(--custom-primary)}
+.floating-focus-icon.is-running{animation:focus-pulse 1.8s ease-in-out infinite}
+@keyframes focus-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--custom-primary) 0%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--custom-primary) 13%,transparent)}}
+.floating-focus-status{display:grid;gap:3px;min-width:0;flex:1}
+.floating-focus-status small{overflow:hidden;color:var(--muted);font-size:7px;font-weight:900;letter-spacing:.85px;text-overflow:ellipsis;white-space:nowrap}
+.floating-focus-status b{color:var(--text);font:800 11px Manrope}
+.floating-focus-clock{color:var(--custom-primary);font:900 23px Manrope;font-variant-numeric:tabular-nums;letter-spacing:-.7px}
+.floating-focus-progress{height:5px;overflow:hidden;margin:10px 0 9px;border-radius:20px;background:var(--panel3)}
+.floating-focus-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--custom-primary),var(--custom-secondary));transition:width .3s linear}
+.floating-focus-context{display:grid;gap:3px;min-width:0}
+.floating-focus-context b{overflow:hidden;color:var(--text);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.floating-focus-context span{overflow:hidden;color:var(--muted);font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.floating-focus-actions{display:flex;align-items:center;gap:7px;margin-top:10px}
+.floating-focus-actions button{height:30px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);font-size:8px;font-weight:800;cursor:pointer}
+.floating-focus-actions button:hover{border-color:var(--custom-primary);color:var(--custom-primary)}
+.floating-focus-actions .floating-focus-toggle,.floating-focus-actions .floating-focus-save{border-color:var(--custom-primary);background:var(--custom-primary);color:#fff}
+.floating-focus-actions .floating-focus-toggle:hover,.floating-focus-actions .floating-focus-save:hover{filter:brightness(.95);color:#fff}
+.floating-focus-open{margin-left:auto}
+@media(max-width:520px){
+  .floating-focus-timer{right:10px;bottom:10px;width:calc(100vw - 20px);padding:10px 11px;border-radius:11px}
+  .floating-focus-clock{font-size:21px}
+}

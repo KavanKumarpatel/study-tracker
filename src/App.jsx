@@ -129,6 +129,30 @@ function readStore() {
   }
 }
 const fmtTime = (seconds) => String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
+const TIMER_STORAGE_KEY = 'studyflow-active-timer-v1'
+const readActiveTimer = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY) || 'null')
+    if (!saved || saved.active !== true) return null
+    const mode = ['Focus', 'Short break', 'Long break'].includes(saved.mode) ? saved.mode : 'Focus'
+    const savedEnd = Number(saved.endsAt) || null
+    const wasRunning = Boolean(saved.running && savedEnd)
+    const timeLeft = wasRunning
+      ? Math.max(0, Math.ceil((savedEnd - Date.now()) / 1000))
+      : Math.max(0, Number(saved.timeLeft) || 0)
+    return {
+      active: true,
+      mode,
+      timeLeft,
+      running: Boolean(wasRunning && timeLeft > 0),
+      endsAt: wasRunning && timeLeft > 0 ? savedEnd : null,
+      taskId: saved.taskId ?? null,
+      subject: saved.subject || 'Computer Science'
+    }
+  } catch {
+    return null
+  }
+}
 const durationLabel = (mins) => mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + 'h' : mins + 'm'
 const isFocusSession = session => !session.mode || session.mode === 'Focus'
 const priorityRank = { urgent: 0, high: 1, medium: 2, low: 3 }
@@ -624,10 +648,13 @@ export default function App() {
   const [taskForm, setTaskForm] = useState({ title: '', details: '', projectId: 'inbox', subject: 'General Studies', dueDate: '', priority: 'medium', minutes: '30', subtasks: '' })
   const [projectForm, setProjectForm] = useState({ name: '', description: '', color: '#8b83f6' })
   const [notice, setNotice] = useState('')
-  const [selectedTaskId, setSelectedTaskId] = useState(null)
-  const [timerMode, setTimerMode] = useState('Focus')
-  const [timeLeft, setTimeLeft] = useState(25 * 60)
-  const [running, setRunning] = useState(false)
+  const [timerRestore] = useState(readActiveTimer)
+  const [selectedTaskId, setSelectedTaskId] = useState(() => timerRestore?.taskId ?? null)
+  const [timerMode, setTimerMode] = useState(() => timerRestore?.mode || 'Focus')
+  const [timeLeft, setTimeLeft] = useState(() => timerRestore?.timeLeft ?? 25 * 60)
+  const [running, setRunning] = useState(() => Boolean(timerRestore?.running))
+  const [timerEndAt, setTimerEndAt] = useState(() => timerRestore?.endsAt || null)
+  const [timerSessionActive, setTimerSessionActive] = useState(() => Boolean(timerRestore?.active))
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 800px)').matches))
   const [githubToken, setGithubToken] = useState(() => { try { return sessionStorage.getItem('studyflow-github-token') || '' } catch { return '' } })
   const [githubTokenDraft, setGithubTokenDraft] = useState('')
@@ -957,11 +984,43 @@ export default function App() {
     return () => { if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current) }
   }, [data, githubToken, githubReady])
   useEffect(() => {
-    if (!running) return
-    const id = window.setInterval(() => setTimeLeft(v => Math.max(0, v - 1)), 1000)
-    return () => window.clearInterval(id)
-  }, [running])
-  useEffect(() => { if (running && timeLeft === 0) { setRunning(false); setNotice('Focus session finished. Save it to your study history.') } }, [running, timeLeft])
+    if (!running || !timerEndAt) return
+    const updateRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000))
+      setTimeLeft(current => current === remaining ? current : remaining)
+      if (remaining <= 0) {
+        setRunning(false)
+        setTimerEndAt(null)
+        setNotice('Focus session finished. Save it to your study history.')
+      }
+    }
+    updateRemaining()
+    const id = window.setInterval(updateRemaining, 1000)
+    window.addEventListener('focus', updateRemaining)
+    document.addEventListener('visibilitychange', updateRemaining)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('focus', updateRemaining)
+      document.removeEventListener('visibilitychange', updateRemaining)
+    }
+  }, [running, timerEndAt])
+  useEffect(() => {
+    try {
+      if (!timerSessionActive) {
+        localStorage.removeItem(TIMER_STORAGE_KEY)
+        return
+      }
+      localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify({
+        active: true,
+        mode: timerMode,
+        timeLeft,
+        running,
+        endsAt: running ? timerEndAt : null,
+        taskId: selectedTaskId,
+        subject: timerSubject
+      }))
+    } catch {}
+  }, [timerSessionActive, timerMode, timeLeft, running, timerEndAt, selectedTaskId, timerSubject])
 
   const routineStartDate = data.routineStartDate || today
   const routineDayBlocks = getRoutineBlocks(routineDate)
@@ -1085,14 +1144,25 @@ export default function App() {
     setPage('Projects'); setActiveProjectId(null); setModal(null); setNotice('Project deleted. Its tasks were moved to Inbox.')
   }
   const startFocus = task => {
-    setSelectedTaskId(task ? task.id : null)
+    const nextTaskId = task ? task.id : null
+    const endAt = Date.now() + 25 * 60 * 1000
+    setSelectedTaskId(nextTaskId)
     if (task) setSubjectForTimer(task.subject || 'General Studies')
     setTimerMode('Focus')
     setTimeLeft(25 * 60)
-    setRunning(true); setPage('Focus')
+    setTimerEndAt(endAt)
+    setTimerSessionActive(true)
+    setRunning(true)
+    setPage('Focus')
   }
-  const [timerSubject, setSubjectForTimer] = useState('Computer Science')
-  const changeTimerMode = mode => { setTimerMode(mode); setRunning(false); setTimeLeft((mode === 'Focus' ? 25 : mode === 'Short break' ? 5 : 15) * 60) }
+  const [timerSubject, setSubjectForTimer] = useState(() => timerRestore?.subject || 'Computer Science')
+  const changeTimerMode = mode => {
+    setTimerMode(mode)
+    setRunning(false)
+    setTimerEndAt(null)
+    setTimerSessionActive(false)
+    setTimeLeft((mode === 'Focus' ? 25 : mode === 'Short break' ? 5 : 15) * 60)
+  }
   const setRoutineStatus = (blockId, status, percent = 50) => {
     setData(current => {
       const logs = { ...(current.routineLogs || {}) }
@@ -1170,7 +1240,33 @@ export default function App() {
     const task = selectedTask
     const projectId = task ? task.projectId : activeProjectId || 'inbox'
     setData(d => ({ ...d, sessions: [...d.sessions, { id: Date.now(), date: todayKey(), minutes: mins, mode: timerMode, subject: task ? task.subject : timerSubject, projectId, taskId: task ? task.id : null }] }))
-    setRunning(false); setTimeLeft(planned * 60); setNotice('Saved ' + mins + ' minutes to your study history.'); setPage('Overview')
+    setRunning(false)
+    setTimerEndAt(null)
+    setTimerSessionActive(false)
+    setTimeLeft(planned * 60)
+    setNotice('Saved ' + mins + ' minutes to your study history.')
+    setPage('Overview')
+  }
+  const toggleFocusTimer = () => {
+    if (running) {
+      const remaining = timerEndAt ? Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000)) : timeLeft
+      setTimeLeft(remaining)
+      setRunning(false)
+      setTimerEndAt(null)
+      if (remaining === 0) setNotice('Focus session finished. Save it to your study history.')
+      return
+    }
+    if (timeLeft > 0) {
+      setTimerEndAt(Date.now() + timeLeft * 1000)
+      setTimerSessionActive(true)
+      setRunning(true)
+    }
+  }
+  const resetFocusTimer = () => {
+    setRunning(false)
+    setTimerEndAt(null)
+    setTimerSessionActive(false)
+    setTimeLeft((timerMode === 'Focus' ? 25 : timerMode === 'Short break' ? 5 : 15) * 60)
   }
   const streak = (() => {
     const days = new Set(focusSessions.map(s => s.date)); let d = new Date()
@@ -1253,7 +1349,7 @@ export default function App() {
         <div className="task-filter-row">{(page === 'Today' || page === 'Upcoming' || page === 'Completed' ? ['All'] : ['All', ...statuses]).map(f => <button key={f} className={taskFilter === f ? 'filter-tab selected' : 'filter-tab'} onClick={() => setTaskFilter(f)}>{f}</button>)}<div className="view-switch"><button className={!boardView ? 'view-active' : ''} onClick={() => setBoardView(false)} title="List view"><ListTodo size={16} /></button><button className={boardView ? 'view-active' : ''} onClick={() => setBoardView(true)} title="Board view"><LayoutDashboard size={16} /></button></div></div>
         {visibleTasks.length === 0 ? <EmptyState icon={ListTodo} title="No tasks found" detail="Add a task here or change your filters to see more." action="Create task" onAction={() => openTaskModal(page === 'Project' ? activeProjectId : null)} /> : boardView ? <div className="board-columns">{statuses.map(status => <div className="board-column" key={status}><div className="board-column-title"><span className={'status-dot dot-' + status.toLowerCase().replace(' ', '-')} />{status}<em>{visibleTasks.filter(t => t.status === status).length}</em></div>{taskList(visibleTasks.filter(t => t.status === status))}</div>)}</div> : <div className="task-list">{taskList(visibleTasks)}</div>}
       </section>{page === 'Project' && activeProject && <div className="project-bottom-actions"><button className="button button-outline" onClick={() => openProjectModal(activeProject)}><Pencil size={14} /> Edit project</button>{!activeProject.isDefault && <button className="button button-danger" onClick={() => deleteProject(activeProject)}><Trash2 size={14} /> Delete project</button>}</div>}</div>}
-      {page === 'Focus' && <div className="page-content focus-layout"><section className="surface focus-main"><div className="section-heading"><div><h3>Deep work session</h3><p>Protect your attention. Make the next 25 minutes count.</p></div><span className="small-tag">POMODORO</span></div><div className="timer-modes">{['Focus', 'Short break', 'Long break'].map(m => <button key={m} className={timerMode === m ? 'active' : ''} onClick={() => changeTimerMode(m)}>{m}</button>)}</div><div className="timer-circle"><div className="timer-circle-inner"><small>{timerMode.toUpperCase()}</small><strong>{fmtTime(timeLeft)}</strong><span>{running ? 'Stay in the zone' : timeLeft === 0 ? 'Session complete' : 'Ready when you are'}</span></div></div><div className="timer-buttons"><button className="button button-primary timer-start" onClick={() => timeLeft === 0 ? saveFocusSession() : setRunning(v => !v)}>{running ? <Pause size={17} /> : <Play size={17} />}{running ? 'Pause timer' : timeLeft === 0 ? 'Save session' : 'Start focus'}</button><IconButton title="Reset timer" onClick={() => { setRunning(false); setTimeLeft((timerMode === 'Focus' ? 25 : timerMode === 'Short break' ? 5 : 15) * 60) }}><RotateCcw size={17} /></IconButton></div><div className="focus-task-select"><label>FOCUSING ON</label><select value={selectedTaskId || ''} onChange={e => setSelectedTaskId(e.target.value ? Number(e.target.value) : null)}><option value="">General study session</option>{data.tasks.filter(t => t.status !== 'Completed').map(t => <option key={t.id} value={t.id}>{t.title}</option>)}</select></div><div className="focus-note"><CircleHelp size={15} /> When your session ends, save it to add the time to the selected task and project.</div></section><aside className="focus-side"><section className="surface"><h3>Focus routine</h3>{[['blue','25 min','Deep focus'],['green','5 min','Short break'],['purple','15 min','Long break']].map(x => <div className="routine-row" key={x[0]}><i className={'routine-dot ' + x[0]} /><div><b>{x[1]}</b><small>{x[2]}</small></div></div>)}</section><section className="surface focus-today"><h3>Today's progress</h3><strong>{durationLabel(todayMinutes)}</strong><span>focused today</span><ProgressBar value={todayMinutes / ((data.goal || 4) * 60) * 100} /><small>{todayMinutes} of {(data.goal || 4) * 60} minutes goal</small></section>{selectedTask && <section className="surface selected-focus-task"><small>SELECTED TASK</small><b>{selectedTask.title}</b><span>{projectById(selectedTask.projectId)?.name}</span></section>}</aside></div>}
+      {page === 'Focus' && <div className="page-content focus-layout"><section className="surface focus-main"><div className="section-heading"><div><h3>Deep work session</h3><p>Protect your attention. Make the next 25 minutes count.</p></div><span className="small-tag">POMODORO</span></div><div className="timer-modes">{['Focus', 'Short break', 'Long break'].map(m => <button key={m} className={timerMode === m ? 'active' : ''} onClick={() => changeTimerMode(m)}>{m}</button>)}</div><div className="timer-circle"><div className="timer-circle-inner"><small>{timerMode.toUpperCase()}</small><strong>{fmtTime(timeLeft)}</strong><span>{running ? 'Stay in the zone' : timeLeft === 0 ? 'Session complete' : 'Ready when you are'}</span></div></div><div className="timer-buttons"><button className="button button-primary timer-start" onClick={() => timeLeft === 0 ? saveFocusSession() : toggleFocusTimer()}>{running ? <Pause size={17} /> : <Play size={17} />}{running ? 'Pause timer' : timeLeft === 0 ? 'Save session' : 'Start focus'}</button><IconButton title="Reset timer" onClick={resetFocusTimer}><RotateCcw size={17} /></IconButton></div><div className="focus-task-select"><label>FOCUSING ON</label><select value={selectedTaskId || ''} onChange={e => setSelectedTaskId(e.target.value ? Number(e.target.value) : null)}><option value="">General study session</option>{data.tasks.filter(t => t.status !== 'Completed').map(t => <option key={t.id} value={t.id}>{(projectById(t.projectId)?.name || 'Inbox') + ' · ' + t.title}</option>)}</select></div><div className="focus-note"><CircleHelp size={15} /> When your session ends, save it to add the time to the selected task and project.</div></section><aside className="focus-side"><section className="surface"><h3>Focus routine</h3>{[['blue','25 min','Deep focus'],['green','5 min','Short break'],['purple','15 min','Long break']].map(x => <div className="routine-row" key={x[0]}><i className={'routine-dot ' + x[0]} /><div><b>{x[1]}</b><small>{x[2]}</small></div></div>)}</section><section className="surface focus-today"><h3>Today's progress</h3><strong>{durationLabel(todayMinutes)}</strong><span>focused today</span><ProgressBar value={todayMinutes / ((data.goal || 4) * 60) * 100} /><small>{todayMinutes} of {(data.goal || 4) * 60} minutes goal</small></section>{selectedTask && <section className="surface selected-focus-task"><small>SELECTED TASK</small><b>{selectedTask.title}</b><span>{projectById(selectedTask.projectId)?.name}</span></section>}</aside></div>}
       {page === 'Notes' && <NotesWorkspace
         notes={data.notes || []}
         setNotes={update => setData(current => ({ ...current, notes: typeof update === 'function' ? update(current.notes || []) : update }))}
@@ -1627,6 +1723,27 @@ export default function App() {
       </section></div>}
       <footer className="app-footer">StudyFlow <span>·</span> Consistency over intensity</footer>
     </main>
+
+    {timerSessionActive && <aside className="floating-focus-timer" aria-label="Persistent focus timer" aria-live="polite">
+      <div className="floating-focus-heading">
+        <span className={'floating-focus-icon ' + (running ? 'is-running' : '')}><Timer size={17}/></span>
+        <div className="floating-focus-status">
+          <small>{timeLeft === 0 ? 'SESSION COMPLETE' : running ? 'FOCUS SESSION RUNNING' : 'FOCUS SESSION PAUSED'}</small>
+          <b>{timerMode}</b>
+        </div>
+        <strong className="floating-focus-clock">{fmtTime(timeLeft)}</strong>
+      </div>
+      <div className="floating-focus-progress"><i style={{width: (Math.max(0, Math.min(100, (1 - timeLeft / ((timerMode === 'Focus' ? 25 : timerMode === 'Short break' ? 5 : 15) * 60)) * 100))) + '%'}}/></div>
+      <div className="floating-focus-context">
+        <b>{selectedTask?.title || 'General study session'}</b>
+        <span>{(selectedTask ? projectById(selectedTask.projectId)?.name : activeProject?.name) || 'No project selected'}</span>
+      </div>
+      <div className="floating-focus-actions">
+        {timeLeft > 0 && <button type="button" className="floating-focus-toggle" onClick={toggleFocusTimer}>{running ? <Pause size={14}/> : <Play size={14}/>} {running ? 'Pause' : 'Resume'}</button>}
+        {timeLeft === 0 && <button type="button" className="floating-focus-save" onClick={saveFocusSession}><Check size={14}/> Save session</button>}
+        <button type="button" className="floating-focus-open" onClick={() => setPageTo('Focus')}><ArrowUpRight size={14}/> Open timer</button>
+      </div>
+    </aside>}
 
     {modal === 'task' && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(null)}><section className="modal-card"><div className="modal-heading"><div><span className="modal-kicker">{editingTaskId ? 'UPDATE TASK' : 'NEW TASK'}</span><h2>{editingTaskId ? 'Edit task' : 'Create a task'}</h2><p>Define the next action, then make time for it.</p></div><IconButton title="Close" onClick={() => setModal(null)}><X size={18} /></IconButton></div><label>Task name<input autoFocus value={taskForm.title} onChange={e => setTaskForm(f => ({ ...f, title: e.target.value }))} onKeyDown={e => e.key === 'Enter' && saveTask()} placeholder="e.g. Complete chapter 4 revision" /></label><label>Project<select value={taskForm.projectId} onChange={e => setTaskForm(f => ({ ...f, projectId: e.target.value }))}>{projects.map(p => <option value={p.id} key={p.id}>{p.name}</option>)}</select></label><div className="form-grid"><label>Due date<input type="date" value={taskForm.dueDate} onChange={e => setTaskForm(f => ({ ...f, dueDate: e.target.value }))} /></label><label>Priority<select value={taskForm.priority} onChange={e => setTaskForm(f => ({ ...f, priority: e.target.value }))}>{priorities.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></label></div><div className="form-grid"><label>Estimated minutes<input type="number" min="5" step="5" value={taskForm.minutes} onChange={e => setTaskForm(f => ({ ...f, minutes: e.target.value }))} /></label><label>Subject<select value={taskForm.subject} onChange={e => setTaskForm(f => ({ ...f, subject: e.target.value }))}>{data.subjects.map(s => <option key={s}>{s}</option>)}</select></label></div><label>Notes / description<textarea rows="3" value={taskForm.details} onChange={e => setTaskForm(f => ({ ...f, details: e.target.value }))} placeholder="Add context, links or what you need to remember..." /></label><label>Subtasks <small>(one item per line)</small><textarea rows="3" value={taskForm.subtasks} onChange={e => setTaskForm(f => ({ ...f, subtasks: e.target.value }))} placeholder={'Read the topic\\nMake short notes\\nSolve 10 questions'} /></label><div className="modal-footer"><button className="button button-outline" onClick={() => setModal(null)}>Cancel</button><button className="button button-primary" onClick={saveTask}><Check size={16} />{editingTaskId ? 'Save changes' : 'Create task'}</button></div></section></div>}
     {modal === 'project' && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(null)}><section className="modal-card"><div className="modal-heading"><div><span className="modal-kicker">{editingProjectId ? 'PROJECT SETTINGS' : 'NEW PROJECT'}</span><h2>{editingProjectId ? 'Edit project' : 'Create a project'}</h2><p>Give a goal its own space and task list.</p></div><IconButton title="Close" onClick={() => setModal(null)}><X size={18} /></IconButton></div><label>Project name<input autoFocus value={projectForm.name} onChange={e => setProjectForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. GPSC preparation" /></label><label>Description<input value={projectForm.description} onChange={e => setProjectForm(f => ({ ...f, description: e.target.value }))} placeholder="What do you want to achieve?" /></label><label>Project color<div className="color-picker">{['#8b83f6','#4f9be8','#49b99a','#e2a45e','#e57d9e','#67b6bd','#9aacc0'].map(c => <button key={c} className={projectForm.color === c ? 'chosen' : ''} style={{ background: c }} onClick={() => setProjectForm(f => ({ ...f, color: c }))} aria-label={'Choose ' + c} />)}</div></label><div className="modal-footer">{editingProjectId && editingProjectId !== 'inbox' && <button className="button button-danger" onClick={() => deleteProject(projects.find(p => p.id === editingProjectId))}><Trash2 size={15} /> Delete</button>}<span /><button className="button button-outline" onClick={() => setModal(null)}>Cancel</button><button className="button button-primary" onClick={saveProject}><Check size={16} />Save project</button></div></section></div>}
