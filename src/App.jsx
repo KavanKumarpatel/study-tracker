@@ -338,55 +338,209 @@ function getAbacusStreak(logs, today) {
   return streak
 }
 
-const DAILY_QUOTE_STARTS = [
-  'Your future grows stronger each time you ',
-  'Your preparation moves forward whenever you ',
-  'Confidence is earned when you ',
-  'Difficult subjects become manageable when you ',
-  'Your goals come closer every time you ',
-  'Discipline is built each time you ',
-  'Progress becomes visible when you ',
-  'An ordinary day becomes meaningful when you ',
-  'Hard work compounds when you ',
-  'Strong habits take shape when you ',
-  'Real learning happens when you ',
-  'Your next breakthrough may begin when you ',
-  'Your focus gets sharper when you ',
-  'Small wins become big results when you ',
-  'Today becomes productive when you ',
-  'Your future self benefits whenever you ',
-  'A challenging topic feels less intimidating when you ',
-  'Consistency grows stronger each time you ',
-  'The effort you invest matters when you ',
-  'Great results become possible when you '
-]
-const DAILY_QUOTE_ENDINGS = [
-  'show up even when motivation is quiet.',
-  'finish one planned task before starting another.',
-  'revise what you learned instead of only collecting notes.',
-  'turn a weak topic into focused practice.',
-  'learn from a mistake and apply the lesson.',
-  'protect your study time from avoidable distractions.',
-  'solve the next question with patience and care.',
-  'begin again instead of giving up after a slow day.',
-  'measure progress by action rather than mood.',
-  'ask one more question when a concept is unclear.',
-  'practice until the method becomes familiar.',
-  'choose a steady pace you can sustain.',
-  'review your errors and turn them into a better plan.',
-  'give your best attention to the task in front of you.',
-  'keep going before the results become visible.',
-  'balance hard work with the rest that keeps you strong.',
-  "complete today's priority, even if it is a small one.",
-  'focus on understanding instead of only finishing pages.',
-  'turn the time you have into meaningful progress.',
-  'stay committed to the process you chose.'
+
+const MINDSET_QUOTES = [
+  "Your mind gets stronger every time you finish what you said you would start.",
+  "Do the next operation with complete attention. Momentum is built one decision at a time.",
+  "You do not need to feel ready. You need to begin with discipline.",
+  "Accuracy is the foundation. Speed is what patient practice earns.",
+  "The quiet work you repeat becomes the confidence people notice.",
+  "A difficult question is not a wall. It is a chance to train your thinking.",
+  "Protect your focus. What you practise today shapes what feels possible tomorrow.",
+  "Do not measure yourself by one difficult day. Measure how steadily you return.",
+  "Strong preparation is built when nobody is checking whether you showed up.",
+  "Make your attention stronger than your excuses.",
+  "One hundred focused minutes beat a day of distracted intentions.",
+  "Do not chase the feeling of progress. Complete the work that creates it.",
+  "A sharp mind is trained through patient repetition, not hurried guesses.",
+  "Every mistake you review becomes information your future self can use.",
+  "Your standard is the promise you keep when the day gets inconvenient.",
+  "Be calm under pressure because you have practised being focused in private.",
+  "The next level begins when you stop negotiating with the basics.",
+  "Small, accurate efforts compound into skills that once looked impossible.",
+  "Do not rush the result. Build the ability that can reproduce it.",
+  "Your attention is an asset. Spend it deliberately.",
+  "When motivation fades, let your routine carry the next ten minutes.",
+  "A missed target is feedback. Adjust the plan and return stronger.",
+  "Train your mind to stay with one problem until it becomes clear.",
+  "The strongest preparation is consistent, measured and honest.",
+  "Finish today's set. Tomorrow's confidence will have evidence behind it.",
+  "A focused mind can turn a short practice session into meaningful progress.",
+  "You become reliable to yourself by keeping small promises repeatedly.",
+  "Do not compare your chapter one with someone else's chapter twenty.",
+  "The goal is not to look disciplined. The goal is to practise with discipline.",
+  "Work quietly, track honestly, and let improvement speak."
 ]
 function getDailyQuote(date) {
   const dayNumber = Math.floor(Date.parse(date + 'T00:00:00Z') / 86400000)
-  const quoteIndex = ((dayNumber % 400) + 400) % 400
-  return DAILY_QUOTE_STARTS[Math.floor(quoteIndex / DAILY_QUOTE_ENDINGS.length)] + DAILY_QUOTE_ENDINGS[quoteIndex % DAILY_QUOTE_ENDINGS.length]
+  const quoteIndex = ((dayNumber % MINDSET_QUOTES.length) + MINDSET_QUOTES.length) % MINDSET_QUOTES.length
+  return MINDSET_QUOTES[quoteIndex]
 }
+const MIND_REWARD_POOL = [
+  { id: 'steel-focus', title: 'Steel Focus', rarity: 'Standard', emblem: '⚡', xp: 20, message: 'You kept your attention on the task and completed the daily target.' },
+  { id: 'visualiser-mark', title: 'Visualiser Mark', rarity: 'Rare', emblem: '◈', xp: 35, message: 'Your mental picture is becoming a habit you can rely on.' },
+  { id: 'mind-forge', title: 'Mind Forge', rarity: 'Rare', emblem: '✦', xp: 45, message: 'Patient repetitions are shaping a stronger mental routine.' },
+  { id: 'discipline-crest', title: 'Discipline Crest', rarity: 'Epic', emblem: '⬟', xp: 60, message: 'You followed through on the promise you made to yourself.' },
+  { id: 'clarity-core', title: 'Clarity Core', rarity: 'Epic', emblem: '✧', xp: 80, message: 'Accuracy and attention earned this mark of progress.' },
+  { id: 'consistency-crown', title: 'Consistency Crown', rarity: 'Legendary', emblem: '♛', xp: 100, message: 'A full daily target is another proof of your consistency.' }
+]
+function getMindReward(date) {
+  const seed = String(date || '').split('').reduce((value, char) => (value * 31 + char.charCodeAt(0)) % 2147483647, 7)
+  const reward = MIND_REWARD_POOL[seed % MIND_REWARD_POOL.length]
+  return { ...reward, date }
+}
+const MIND_LEVELS = [
+  { level: 1, name: 'Starter Mind', minXp: 0 },
+  { level: 2, name: 'Focus Builder', minXp: 300 },
+  { level: 3, name: 'Visual Thinker', minXp: 800 },
+  { level: 4, name: 'Mental Athlete', minXp: 1600 },
+  { level: 5, name: 'Mind Architect', minXp: 3000 },
+  { level: 6, name: 'Elite Visualiser', minXp: 5000 },
+  { level: 7, name: 'Master of Consistency', minXp: 8000 }
+]
+function getMindLevel(xp) {
+  const currentIndex = MIND_LEVELS.reduce((found, item, index) => xp >= item.minXp ? index : found, 0)
+  const current = MIND_LEVELS[currentIndex]
+  const next = MIND_LEVELS[currentIndex + 1] || null
+  const progress = next ? Math.round((xp - current.minXp) / (next.minXp - current.minXp) * 100) : 100
+  return { ...current, next, progress: Math.max(0, Math.min(100, progress)), remaining: next ? Math.max(0, next.minXp - xp) : 0 }
+}
+function getBestAbacusStreak(logs) {
+  const dates = Object.keys(logs || {}).filter(date => Number(logs[date]?.count) >= 200).sort()
+  let best = 0, chain = 0, previous = ''
+  dates.forEach(date => {
+    chain = previous && addDays(previous, 1) === date ? chain + 1 : 1
+    best = Math.max(best, chain)
+    previous = date
+  })
+  return best
+}
+function getMindAchievements({ operations, completedDays, practiceDays, bestStreak }) {
+  return [
+    { id: 'first-operation', title: 'First Spark', detail: 'Record your first mental operation.', emblem: '✦', progress: Math.min(1, operations), target: 1, earned: operations >= 1 },
+    { id: 'first-200', title: 'Target Breaker', detail: 'Complete your first 200-operation day.', emblem: '⚡', progress: Math.min(1, completedDays), target: 1, earned: completedDays >= 1 },
+    { id: 'streak-3', title: 'Three-Day Chain', detail: 'Complete 200 operations on 3 consecutive days.', emblem: '🔥', progress: Math.min(3, bestStreak), target: 3, earned: bestStreak >= 3 },
+    { id: 'streak-7', title: 'Seven-Day Resolve', detail: 'Complete a full week of daily targets.', emblem: '🏅', progress: Math.min(7, bestStreak), target: 7, earned: bestStreak >= 7 },
+    { id: 'ops-1000', title: 'Thousand Reps', detail: 'Record 1,000 mental operations.', emblem: '◈', progress: Math.min(1000, operations), target: 1000, earned: operations >= 1000 },
+    { id: 'ops-5000', title: 'Mind in Motion', detail: 'Record 5,000 mental operations.', emblem: '🧠', progress: Math.min(5000, operations), target: 5000, earned: operations >= 5000 },
+    { id: 'practice-10', title: 'Showing Up', detail: 'Practise on 10 different days.', emblem: '🌱', progress: Math.min(10, practiceDays), target: 10, earned: practiceDays >= 10 },
+    { id: 'practice-30', title: 'Built by Repetition', detail: 'Practise on 30 different days.', emblem: '👑', progress: Math.min(30, practiceDays), target: 30, earned: practiceDays >= 30 }
+  ]
+}
+
+function ScratchRewardCard({ reward, revealed, onReveal }) {
+  const canvasRef = useRef(null)
+  const scratchingRef = useRef(false)
+  const [scratchPercent, setScratchPercent] = useState(0)
+
+  useEffect(() => {
+    if (revealed || !canvasRef.current) return
+    const canvas = canvasRef.current
+    const drawCover = () => {
+      const rect = canvas.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      const ratio = Math.min(2, window.devicePixelRatio || 1)
+      canvas.width = Math.round(rect.width * ratio)
+      canvas.height = Math.round(rect.height * ratio)
+      const context = canvas.getContext('2d')
+      context.setTransform(ratio, 0, 0, ratio, 0, 0)
+      const gradient = context.createLinearGradient(0, 0, rect.width, rect.height)
+      gradient.addColorStop(0, '#c6ccd5')
+      gradient.addColorStop(.5, '#eef1f5')
+      gradient.addColorStop(1, '#aab3bf')
+      context.fillStyle = gradient
+      context.fillRect(0, 0, rect.width, rect.height)
+      context.fillStyle = '#8c97a5'
+      for (let x = 10; x < rect.width; x += 18) {
+        for (let y = 10; y < rect.height; y += 18) {
+          context.beginPath()
+          context.arc(x, y, 1.1, 0, Math.PI * 2)
+          context.fill()
+        }
+      }
+      context.textAlign = 'center'
+      context.fillStyle = '#344054'
+      context.font = '800 12px Arial'
+      context.fillText('SCRATCH TO REVEAL', rect.width / 2, rect.height / 2 - 3)
+      context.fillStyle = '#596579'
+      context.font = '10px Arial'
+      context.fillText('Rub the card with your finger or mouse', rect.width / 2, rect.height / 2 + 18)
+    }
+    drawCover()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(drawCover) : null
+    observer?.observe(canvas)
+    return () => observer?.disconnect()
+  }, [revealed, reward?.id])
+
+  const scratchAt = event => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    const ratio = Math.min(2, window.devicePixelRatio || 1)
+    const x = (event.clientX - rect.left)
+    const y = (event.clientY - rect.top)
+    const context = canvas.getContext('2d')
+    context.globalCompositeOperation = 'destination-out'
+    context.beginPath()
+    context.arc(x, y, 19, 0, Math.PI * 2)
+    context.fill()
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+    let cleared = 0, samples = 0
+    for (let index = 3; index < pixels.length; index += 128) {
+      samples += 1
+      if (pixels[index] < 30) cleared += 1
+    }
+    const percentage = samples ? Math.round(cleared / samples * 100) : 0
+    setScratchPercent(percentage)
+    if (percentage >= 38) {
+      scratchingRef.current = false
+      onReveal()
+    }
+  }
+
+  const onPointerDown = event => {
+    event.preventDefault()
+    scratchingRef.current = true
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+    scratchAt(event)
+  }
+  const onPointerMove = event => {
+    if (scratchingRef.current) {
+      event.preventDefault()
+      scratchAt(event)
+    }
+  }
+  const onPointerUp = () => { scratchingRef.current = false }
+
+  if (revealed) {
+    return <div className={'scratch-reward-revealed rarity-' + reward.rarity.toLowerCase()}>
+      <div className="scratch-reward-emblem">{reward.emblem}</div>
+      <div className="scratch-reward-copy"><span>{reward.rarity.toUpperCase()} REWARD UNLOCKED</span><h3>{reward.title}</h3><p>{reward.message}</p><strong>+{reward.xp} BONUS XP</strong></div>
+      <span className="scratch-reward-date">{reward.date}</span>
+    </div>
+  }
+
+  return <div className="scratch-reward-card">
+    <div className="scratch-reward-under">
+      <div className="scratch-reward-emblem">{reward.emblem}</div>
+      <div><span>YOUR REWARD IS READY</span><h3>{reward.title}</h3><strong>+{reward.xp} XP</strong></div>
+    </div>
+    <canvas
+      ref={canvasRef}
+      className="scratch-reward-canvas"
+      role="button"
+      tabIndex={0}
+      aria-label="Scratch to reveal your earned reward"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onReveal() } }}
+    />
+    <div className="scratch-card-footer"><span>{scratchPercent}% revealed</span><button type="button" onClick={onReveal}>Reveal reward</button></div>
+  </div>
+}
+
 
 export default function App() {
   const [data, setData] = useState(readStore)
@@ -831,6 +985,15 @@ export default function App() {
   const abacusMonthCells = getRoutineMonthCells(abacusCalendarMonth)
   const abacusMonthLabel = new Date(abacusCalendarMonth + '-01T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
   const abacusMonthTotal = Object.entries(abacusLogs).reduce((sum, [date, entry]) => sum + (date.startsWith(abacusCalendarMonth) ? Math.max(0, Math.min(200, Number(entry?.count) || 0)) : 0), 0)
+  const abacusCompletedDays = Object.values(abacusLogs).filter(entry => Number(entry?.count) >= 200).length
+  const abacusBestStreak = getBestAbacusStreak(abacusLogs)
+  const abacusRewardXp = Object.values(abacusLogs).reduce((sum, entry) => sum + (entry?.scratchRevealed && entry?.reward ? Number(entry.reward.xp) || 0 : 0), 0)
+  const abacusTotalXp = abacusTotalOperations + abacusCompletedDays * 50 + abacusRewardXp
+  const abacusLevel = getMindLevel(abacusTotalXp)
+  const abacusAchievements = getMindAchievements({ operations: abacusTotalOperations, completedDays: abacusCompletedDays, practiceDays: abacusPracticeDays, bestStreak: abacusBestStreak })
+  const abacusEarnedAchievements = abacusAchievements.filter(item => item.earned).length
+  const abacusSelectedReward = abacusLogs[abacusDate]?.reward || (abacusSelectedSavedCount >= 200 ? getMindReward(abacusDate) : null)
+  const abacusRewardRevealed = Boolean(abacusLogs[abacusDate]?.scratchRevealed)
   const routineWeek = getRoutineWeek(routineDate)
   const routineCalendarCells = getRoutineMonthCells(routineCalendarMonth)
   const routineCalendarLabel = new Date(routineCalendarMonth + '-01T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
@@ -961,15 +1124,43 @@ export default function App() {
   }
   const saveAbacusProgress = (count = abacusCountDraft) => {
     const safeCount = Math.max(0, Math.min(200, Math.round(Number(count) || 0)))
-    setData(current => ({
-      ...current,
-      abacusLogs: {
-        ...(current.abacusLogs || {}),
-        [abacusDate]: { count: safeCount, updatedAt: new Date().toISOString() }
+    setData(current => {
+      const previous = current.abacusLogs?.[abacusDate] || {}
+      const reward = safeCount >= 200 ? (previous.reward || getMindReward(abacusDate)) : previous.reward
+      return {
+        ...current,
+        abacusLogs: {
+          ...(current.abacusLogs || {}),
+          [abacusDate]: {
+            ...previous,
+            count: safeCount,
+            updatedAt: new Date().toISOString(),
+            ...(reward ? { reward } : {})
+          }
+        }
       }
-    }))
+    })
     setAbacusCountDraft(safeCount)
-    setNotice(safeCount >= 200 ? 'Mental abacus target completed: 200/200 operations.' : safeCount > 0 ? 'Mind Growth progress saved.' : 'Today’s abacus progress reset.')
+    setNotice(safeCount >= 200 ? 'Daily target complete. Your scratch reward is unlocked!' : safeCount > 0 ? 'Mind Growth progress saved.' : 'Practice progress reset.')
+  }
+  const revealAbacusReward = () => {
+    setData(current => {
+      const previous = current.abacusLogs?.[abacusDate] || {}
+      if (Number(previous.count) < 200 || previous.scratchRevealed) return current
+      return {
+        ...current,
+        abacusLogs: {
+          ...(current.abacusLogs || {}),
+          [abacusDate]: {
+            ...previous,
+            reward: previous.reward || getMindReward(abacusDate),
+            scratchRevealed: true,
+            rewardRevealedAt: new Date().toISOString()
+          }
+        }
+      }
+    })
+    setNotice('Reward revealed. Bonus XP added to your Mind Growth level.')
   }
   const changeAbacusCount = delta => setAbacusCountDraft(current => Math.max(0, Math.min(200, Number(current || 0) + delta)))
   const saveFocusSession = () => {
@@ -1044,7 +1235,7 @@ export default function App() {
         <section className="surface home-mind-growth-card">
           <div className="home-mind-growth-copy">
             <div className="home-mind-growth-icon"><Brain size={18}/></div>
-            <div><span className="home-routine-eyebrow">MIND BUILDING · MENTAL ABACUS</span><h3>200 operations every day</h3><p>{Math.min(200, Number(abacusLogs[today]?.count) || 0)} completed · {Math.max(0, 200 - Math.min(200, Number(abacusLogs[today]?.count) || 0))} remaining</p></div>
+            <div><span className="home-routine-eyebrow">MIND BUILDING · MENTAL ABACUS</span><h3>200 operations every day</h3><p>{Math.min(200, Number(abacusLogs[today]?.count) || 0)} / 200 operations · {abacusTotalXp.toLocaleString('en-IN')} XP · Level {abacusLevel.level}</p></div>
           </div>
           <div className="home-mind-growth-progress">
             <div><strong>{Math.round(Math.min(200, Number(abacusLogs[today]?.count) || 0) / 2)}%</strong><span>{Number(abacusLogs[today]?.count) >= 200 ? 'Target complete' : Number(abacusLogs[today]?.count) > 0 ? 'In progress' : 'Not practised today'}</span></div>
@@ -1106,6 +1297,51 @@ export default function App() {
           <div className="mind-growth-stat"><span>200-OP STREAK</span><strong>{abacusStreak} days</strong><small>Days the full target was met</small></div>
           <div className="mind-growth-stat"><span>TOTAL OPERATIONS</span><strong>{abacusTotalOperations.toLocaleString('en-IN')}</strong><small>Across saved practice days</small></div>
           <div className="mind-growth-stat"><span>PRACTICE DAYS</span><strong>{abacusPracticeDays}</strong><small>Days with at least one operation</small></div>
+        </section>
+
+        <section className="surface mind-rank-panel">
+          <div className="mind-rank-top">
+            <div className="mind-rank-emblem">✦</div>
+            <div className="mind-rank-title"><span>YOUR MIND RANK · LEVEL {abacusLevel.level}</span><h3>{abacusLevel.name}</h3><p>Earn XP through honest practice. Every operation counts; completing 200 unlocks a daily reward.</p></div>
+            <div className="mind-rank-xp"><strong>{abacusTotalXp.toLocaleString('en-IN')} XP</strong><span>{abacusLevel.next ? abacusLevel.remaining.toLocaleString('en-IN') + ' XP to next level' : 'Highest level reached'}</span></div>
+          </div>
+          <div className="mind-rank-track"><i style={{width:abacusLevel.progress+'%'}}/></div>
+          <div className="mind-rank-track-labels"><span>{abacusLevel.progress}% level progress</span><span>{abacusLevel.next ? 'Next: '+abacusLevel.next.name : 'Mind Master'}</span></div>
+          <div className="mind-xp-rules">
+            <span><b>+1 XP</b> per operation</span><span><b>+50 XP</b> for 200/200</span><span><b>+Reward XP</b> when scratched</span>
+          </div>
+        </section>
+
+        <section className="surface mind-reward-section">
+          <div className="section-heading">
+            <div><h3>Daily scratch reward</h3><p>Complete 200 mental operations to unlock one card for the day.</p></div>
+            <span className={'mind-reward-lock '+(Number(abacusLogs[abacusDate]?.count)>=200?'unlocked':'locked')}>{Number(abacusLogs[abacusDate]?.count)>=200?'UNLOCKED':'LOCKED'}</span>
+          </div>
+          {Number(abacusLogs[abacusDate]?.count)>=200 && abacusSelectedReward
+            ? <ScratchRewardCard reward={abacusSelectedReward} revealed={abacusRewardRevealed} onReveal={revealAbacusReward}/>
+            : <div className="mind-reward-locked">
+                <div className="mind-reward-locked-icon">▧</div>
+                <div><b>{Math.max(0,200-abacusSelectedSavedCount)} operations left to unlock</b><span>Finish and save the full 200/200 target. One card is earned per day; no purchases, money or extra retries.</span></div>
+                <div className="mind-reward-lock-progress"><strong>{Math.round(abacusSelectedSavedCount/2)}%</strong><div className="mind-abacus-track"><i style={{width:(abacusSelectedSavedCount/2)+'%'}}/></div></div>
+              </div>}
+          <p className="mind-reward-rules">Rewards are virtual titles and bonus XP. The daily card has a fixed date-based reward, so refreshing cannot reroll it.</p>
+        </section>
+
+        <section className="surface mind-achievements-panel">
+          <div className="section-heading"><div><h3>Milestones & achievements</h3><p>{abacusEarnedAchievements} of {abacusAchievements.length} milestones earned</p></div><span className="small-tag">MIND BUILDER</span></div>
+          <div className="mind-achievements-grid">
+            {abacusAchievements.map(item => <article key={item.id} className={'mind-achievement '+(item.earned?'earned':'locked')}>
+              <div className="mind-achievement-emblem">{item.earned?item.emblem:'🔒'}</div>
+              <div className="mind-achievement-copy"><b>{item.title}</b><span>{item.detail}</span><small>{item.earned?'UNLOCKED':item.progress.toLocaleString('en-IN')+' / '+item.target.toLocaleString('en-IN')}</small></div>
+              {item.earned && <span className="mind-achievement-check">✓</span>}
+            </article>)}
+          </div>
+        </section>
+
+        <section className="surface mind-mindset-quote">
+          <span>THE DAILY MINDSET</span>
+          <blockquote>“{dailyMotivationQuote}”</blockquote>
+          <small>One quote each day. Let the work give it meaning.</small>
         </section>
 
         <section className="surface mind-abacus-entry">
