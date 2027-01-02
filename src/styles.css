@@ -1200,3 +1200,141 @@ h1{font-size:25px}
   .mind-abacus-calendar-day{font-size:8px;border-radius:4px}
   .mind-abacus-bars{gap:4px}
 }
+
+
+/* Mind Growth gamification: levels, scratch card and achievement cabinet */
+.mind-rank-panel{
+  display:grid;gap:11px;padding:17px 18px;
+  border-color:color-mix(in srgb,var(--custom-primary) 28%,var(--line));
+  background:linear-gradient(115deg,color-mix(in srgb,var(--custom-primary) 7%,var(--panel)),var(--panel) 64%,color-mix(in srgb,var(--custom-secondary) 6%,var(--panel)));
+}
+.mind-rank-top{display:flex;align-items:center;gap:12px;min-width:0}
+.mind-rank-emblem{
+  width:45px;height:45px;display:grid;place-items:center;flex:none;
+  border-radius:13px;background:color-mix(in srgb,var(--custom-primary) 15%,var(--panel));
+  color:var(--custom-primary);font-size:23px;font-weight:900;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--custom-primary) 20%,transparent);
+}
+.mind-rank-title{min-width:0;flex:1}
+.mind-rank-title>span{color:var(--custom-primary);font-size:7px;font-weight:900;letter-spacing:1.2px}
+.mind-rank-title h3{margin:4px 0;color:var(--text);font:800 16px Manrope;letter-spacing:-.2px}
+.mind-rank-title p{margin:0;color:var(--muted);font-size:8px;line-height:1.5}
+.mind-rank-xp{display:grid;justify-items:end;gap:4px;flex:none}
+.mind-rank-xp strong{color:var(--custom-primary);font:900 19px Manrope;font-variant-numeric:tabular-nums}
+.mind-rank-xp span{color:var(--muted);font-size:7px;text-align:right}
+.mind-rank-track{height:10px;overflow:hidden;border-radius:20px;background:var(--panel3)}
+.mind-rank-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--custom-primary),var(--custom-secondary));transition:width .25s ease}
+.mind-rank-track-labels{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:7px}
+.mind-xp-rules{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--line)}
+.mind-xp-rules span{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--muted);font-size:7px}
+.mind-xp-rules b{color:var(--custom-primary)}
+.mind-reward-section{display:grid;gap:11px}
+.mind-reward-lock{padding:5px 9px;border:1px solid var(--line);border-radius:20px;font-size:7px;font-weight:900;letter-spacing:.7px}
+.mind-reward-lock.locked{background:var(--panel2);color:var(--muted)}
+.mind-reward-lock.unlocked{background:color-mix(in srgb,var(--custom-success) 12%,var(--panel));border-color:color-mix(in srgb,var(--custom-success) 35%,var(--line));color:var(--custom-success)}
+.mind-reward-locked{
+  display:grid;grid-template-columns:44px minmax(0,1fr) minmax(95px,150px);
+  align-items:center;gap:12px;padding:13px;border:1px dashed var(--line);border-radius:10px;background:var(--panel2);
+}
+.mind-reward-locked-icon{
+  width:42px;height:42px;display:grid;place-items:center;border-radius:10px;
+  background:var(--panel3);color:var(--muted);font-size:23px;font-weight:800;
+}
+.mind-reward-locked>div:nth-child(2){min-width:0}
+.mind-reward-locked b,.mind-reward-locked span{display:block}
+.mind-reward-locked b{color:var(--text);font-size:9px}
+.mind-reward-locked span{margin-top:4px;color:var(--muted);font-size:7px;line-height:1.55}
+.mind-reward-lock-progress{display:grid;gap:6px}
+.mind-reward-lock-progress strong{color:var(--custom-primary);font:800 13px Manrope;text-align:right}
+.mind-reward-lock-progress .mind-abacus-track{height:7px}
+.mind-reward-rules{margin:0;color:var(--muted);font-size:7px;line-height:1.55}
+.scratch-reward-card{
+  position:relative;overflow:hidden;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--custom-primary) 10%,var(--panel)),var(--panel) 58%,color-mix(in srgb,var(--custom-secondary) 9%,var(--panel)));
+}
+.scratch-reward-under{
+  min-height:145px;display:flex;align-items:center;justify-content:center;gap:15px;padding:16px;
+  background:
+    radial-gradient(circle at 10% 20%,color-mix(in srgb,var(--custom-primary) 11%,transparent) 0 2px,transparent 3px),
+    radial-gradient(circle at 80% 70%,color-mix(in srgb,var(--custom-secondary) 11%,transparent) 0 2px,transparent 3px);
+}
+.scratch-reward-emblem{
+  width:58px;height:58px;display:grid;place-items:center;flex:none;border-radius:18px;
+  background:color-mix(in srgb,var(--custom-primary) 13%,var(--panel));
+  color:var(--custom-primary);font-size:31px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--custom-primary) 22%,var(--line));
+}
+.scratch-reward-under>div:nth-child(2)>span{color:var(--custom-primary);font-size:7px;font-weight:900;letter-spacing:1px}
+.scratch-reward-under h3{margin:5px 0;color:var(--text);font:800 17px Manrope}
+.scratch-reward-under strong{color:var(--custom-success);font:900 13px Manrope}
+.scratch-reward-canvas{
+  position:absolute;inset:0 0 35px;width:100%;height:calc(100% - 35px);
+  display:block;cursor:crosshair;touch-action:none;outline-offset:3px;
+}
+.scratch-card-footer{
+  position:relative;z-index:2;min-height:35px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:6px 10px;border-top:1px solid var(--line);background:var(--panel);
+}
+.scratch-card-footer span{color:var(--muted);font-size:7px}
+.scratch-card-footer button{padding:5px 9px;border:1px solid var(--custom-primary);border-radius:6px;background:color-mix(in srgb,var(--custom-primary) 9%,var(--panel));color:var(--custom-primary);font-size:8px;font-weight:800;cursor:pointer}
+.scratch-card-footer button:hover{background:color-mix(in srgb,var(--custom-primary) 16%,var(--panel))}
+.scratch-reward-revealed{
+  position:relative;display:flex;align-items:center;gap:14px;min-height:145px;padding:17px;
+  overflow:hidden;border:1px solid color-mix(in srgb,var(--custom-primary) 28%,var(--line));border-radius:12px;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--custom-primary) 11%,var(--panel)),var(--panel) 58%,color-mix(in srgb,var(--custom-success) 9%,var(--panel)));
+  animation:mind-reward-reveal .45s ease-out both;
+}
+@keyframes mind-reward-reveal{from{opacity:.5;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+.scratch-reward-revealed .scratch-reward-emblem{width:66px;height:66px;font-size:35px}
+.scratch-reward-copy{min-width:0;flex:1}
+.scratch-reward-copy>span{color:var(--custom-primary);font-size:7px;font-weight:900;letter-spacing:1px}
+.scratch-reward-copy h3{margin:5px 0;color:var(--text);font:900 17px Manrope}
+.scratch-reward-copy p{margin:0 0 8px;color:var(--muted);font-size:8px;line-height:1.5}
+.scratch-reward-copy strong{color:var(--custom-success);font:900 12px Manrope}
+.scratch-reward-date{position:absolute;right:12px;bottom:8px;color:var(--muted);font-size:7px}
+.scratch-reward-revealed.rarity-legendary{border-color:#d7aa43;background:linear-gradient(120deg,#f8efd7,var(--panel) 60%,#e7f2e9)}
+.scratch-reward-revealed.rarity-legendary .scratch-reward-emblem{background:#fff3cf;color:#9c6c0b}
+.scratch-reward-revealed.rarity-epic{border-color:#9672d4}
+.mind-achievements-panel{display:grid;gap:12px}
+.mind-achievements-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mind-achievement{
+  position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:10px;
+  border:1px solid var(--line);border-radius:9px;background:var(--panel2);
+}
+.mind-achievement.earned{border-color:color-mix(in srgb,var(--custom-success) 32%,var(--line));background:color-mix(in srgb,var(--custom-success) 7%,var(--panel))}
+.mind-achievement-emblem{
+  width:34px;height:34px;display:grid;place-items:center;flex:none;
+  border-radius:9px;background:var(--panel3);color:var(--muted);font-size:16px;
+}
+.mind-achievement.earned .mind-achievement-emblem{background:color-mix(in srgb,var(--custom-success) 13%,var(--panel));color:var(--custom-success)}
+.mind-achievement-copy{display:grid;gap:3px;min-width:0;padding-right:12px}
+.mind-achievement-copy b{overflow:hidden;color:var(--text);font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.mind-achievement-copy span{color:var(--muted);font-size:7px;line-height:1.4}
+.mind-achievement-copy small{color:var(--custom-primary);font-size:6px;font-weight:900;letter-spacing:.7px}
+.mind-achievement.earned .mind-achievement-copy small{color:var(--custom-success)}
+.mind-achievement-check{position:absolute;right:8px;top:7px;color:var(--custom-success);font-size:10px;font-weight:900}
+.mind-mindset-quote{display:grid;gap:8px;padding:15px 17px;border-left:3px solid var(--custom-primary);background:color-mix(in srgb,var(--custom-primary) 5%,var(--panel))}
+.mind-mindset-quote>span{color:var(--custom-primary);font-size:7px;font-weight:900;letter-spacing:1.2px}
+.mind-mindset-quote blockquote{margin:0;color:var(--text);font:700 14px/1.6 Manrope}
+.mind-mindset-quote small{color:var(--muted);font-size:7px}
+@media(max-width:700px){
+  .mind-rank-top{align-items:flex-start;flex-wrap:wrap}
+  .mind-rank-xp{margin-left:57px;align-items:flex-start}
+  .mind-reward-locked{grid-template-columns:38px minmax(0,1fr)}
+  .mind-reward-lock-progress{grid-column:1/-1}
+  .mind-reward-lock-progress strong{text-align:left}
+  .mind-achievements-grid{grid-template-columns:1fr}
+  .scratch-reward-revealed{align-items:flex-start;gap:10px;padding:13px}
+  .scratch-reward-revealed .scratch-reward-emblem{width:48px;height:48px;font-size:28px}
+  .scratch-reward-copy h3{font-size:14px}
+}
+@media(max-width:420px){
+  .mind-rank-panel{padding:13px}
+  .mind-rank-xp{margin-left:0}
+  .mind-xp-rules{gap:5px}
+  .mind-xp-rules span{flex:1;text-align:center}
+  .scratch-reward-under{gap:10px;padding:12px}
+  .scratch-reward-emblem{width:45px;height:45px;border-radius:13px;font-size:25px}
+  .scratch-reward-under h3{font-size:14px}
+  .mind-achievement{padding:9px}
+}

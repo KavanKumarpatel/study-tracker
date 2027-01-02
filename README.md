@@ -14,7 +14,8 @@ A responsive React + Vite study workspace for organising projects, tasks, focus 
 - Daily hard-work reminder on the home dashboard with 400 date-based quote combinations.
 - Home-screen routine progress snapshot and improved mobile navigation drawer.
 - Mind Growth mental-abacus tracker with a daily 200-operation target, visualisation guidance, saved daily counts, weekly bars and monthly heatmap.
-- Mind Growth rewards: XP, seven progression levels, daily scratch-card rewards and eight consistency milestones.
+- Mind Growth rewards: XP for each operation, a daily completion bonus, seven progression levels, date-locked scratch-card rewards and eight consistency milestones.
+- Original daily mindset quotes focused on attention, discipline, accuracy and sustainable consistency.
 - Responsive dark and light themes.
 
 ## Run locally
