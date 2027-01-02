@@ -655,6 +655,7 @@ export default function App() {
   const [running, setRunning] = useState(() => Boolean(timerRestore?.running))
   const [timerEndAt, setTimerEndAt] = useState(() => timerRestore?.endsAt || null)
   const [timerSessionActive, setTimerSessionActive] = useState(() => Boolean(timerRestore?.active))
+  const [timerSubject, setSubjectForTimer] = useState(() => timerRestore?.subject || 'Computer Science')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 800px)').matches))
   const [githubToken, setGithubToken] = useState(() => { try { return sessionStorage.getItem('studyflow-github-token') || '' } catch { return '' } })
   const [githubTokenDraft, setGithubTokenDraft] = useState('')
@@ -1155,7 +1156,6 @@ export default function App() {
     setRunning(true)
     setPage('Focus')
   }
-  const [timerSubject, setSubjectForTimer] = useState(() => timerRestore?.subject || 'Computer Science')
   const changeTimerMode = mode => {
     setTimerMode(mode)
     setRunning(false)
